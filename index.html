@@ -1,0 +1,2019 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b201e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Slab Squarer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root { color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Slab Squarer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: photo workbench on the left (dark stage, tape-yellow corner handles), spec sheet on the right; stacks on phones. */
+:root {
+  --bg: #e9ecea;
+  --surface: #ffffff;
+  --ink: #1b201e;
+  --muted: #5a645f;
+  --line: #d2d8d4;
+  --stage: #262b29;
+  --accent: #f2b300;
+  --accent-ink: #1b201e;
+  --accent-soft: #fff4cc;
+  --danger: #b4321f;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141716; --surface: #1d2220; --ink: #e6eae8; --muted: #9aa49f; --line: #303734;
+    --stage: #0e100f; --accent: #f5c02e; --accent-ink: #141716; --accent-soft: #3a3214; --danger: #ef7a66;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141716; --surface: #1d2220; --ink: #e6eae8; --muted: #9aa49f; --line: #303734;
+  --stage: #0e100f; --accent: #f5c02e; --accent-ink: #141716; --accent-soft: #3a3214; --danger: #ef7a66;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 14px 32px;
+}
+button, input, select { font: inherit; color: inherit; }
+/* Fixed-scale app: no pinch or double-tap zoom, no zoom when a text box is tapped (iPhone zooms below 16px),
+   and no text highlighting except inside text boxes. */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, select { font-size: 16px !important; }
+input[type="text"], textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; max-width: 1320px; margin: 0 auto 14px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand svg { flex: none; }
+.brand h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; letter-spacing: -0.01em; margin: 0; }
+.brand p { margin: 0; color: var(--muted); font-size: 0.82rem; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 9px 14px; cursor: pointer; font-weight: 500; min-height: 42px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.04); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.small { min-height: 34px; padding: 5px 10px; font-size: 0.85rem; }
+.btn.wide { width: 100%; font-size: 1rem; min-height: 50px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; max-width: 1320px; margin: 0 auto; align-items: start; }
+@media (max-width: 920px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.work { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.thumb { position: relative; flex: none; width: 84px; border: 2px solid transparent; border-radius: 8px; background: var(--surface); padding: 3px; cursor: pointer; text-align: left; }
+.thumb canvas { display: block; width: 74px; height: 54px; border-radius: 5px; background: var(--stage); }
+.thumb span { display: block; font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 2px 2px 0; }
+.thumb.active { border-color: var(--accent); }
+.thumb .x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 13px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.thumb.add { display: grid; place-items: center; height: 82px; border: 2px dashed var(--line); background: transparent; color: var(--muted); font-size: 0.75rem; text-align: center; }
+.thumb.add b { display: block; font-size: 1.4rem; font-weight: 400; line-height: 1; }
+
+.stage { position: relative; background: var(--stage); border-radius: 12px; display: flex; align-items: center; justify-content: center; min-height: 320px; overflow: hidden; }
+#editor { display: block; touch-action: none; cursor: crosshair; }
+#editor.grab { cursor: grab; }
+#editor.grabbing { cursor: grabbing; }
+#editor.seeding { cursor: crosshair; }
+#loupe { position: absolute; top: 10px; width: 136px; height: 136px; border-radius: 50%; box-shadow: 0 0 0 3px var(--accent), 0 6px 20px rgba(0,0,0,0.5); pointer-events: none; }
+.empty { color: #c9cfcc; text-align: center; padding: 40px 20px; display: grid; gap: 12px; justify-items: center; }
+.empty p { margin: 0; max-width: 34ch; }
+.stage.drag { box-shadow: inset 0 0 0 3px var(--accent); }
+
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.hint { color: var(--muted); font-size: 0.85rem; flex: 1 1 220px; min-width: 0; }
+
+.panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.card h2 { font-family: var(--font-display); font-weight: 600; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+label.f { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); min-width: 0; }
+input[type="text"], select { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; background: var(--bg); color: var(--ink); min-height: 42px; }
+.dims { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto; gap: 8px; align-items: end; }
+.dims input { font-family: var(--font-mono); font-size: 17px; font-variant-numeric: tabular-nums; }
+.dims .times { padding-bottom: 10px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; padding: 0 12px; min-height: 40px; cursor: pointer; font-weight: 500; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-family: var(--font-mono); font-size: 0.78rem; cursor: pointer; }
+.chip:hover { border-color: var(--muted); }
+.lab { display: grid; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+.lab .seg { justify-self: start; max-width: 100%; }
+.lab .seg button { color: var(--ink); padding: 0 12px; }
+.lab .seg button[aria-pressed="true"] { color: var(--bg); }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.sw { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); cursor: pointer; padding: 0; }
+.sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.tag { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.04em; vertical-align: middle; background: var(--accent); color: var(--accent-ink); border-radius: 4px; padding: 2px 6px; }
+.spread { justify-content: space-between; }
+.sliders { display: grid; gap: 10px; }
+.slider { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; font-size: 0.85rem; }
+.slider label { color: var(--ink); cursor: pointer; }
+.slider output { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.5ch; text-align: right; }
+.slider input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); margin: 0; min-height: 28px; }
+.previewcard { z-index: 4; }
+.sub { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.sub h3 { font-family: var(--font-display); font-weight: 600; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.refrow { display: flex; align-items: center; gap: 10px; font-size: 0.75rem; color: var(--muted); min-width: 0; }
+.refrow canvas { height: 56px; width: auto; max-width: 50%; border-radius: 2px; background: var(--stage); flex: none; }
+.refrow span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adjust summary { cursor: pointer; font-size: 0.88rem; font-weight: 500; padding: 4px 0; }
+.adjust[open] summary { margin-bottom: 8px; }
+.savebar { position: sticky; bottom: 0; z-index: 5; display: grid; gap: 8px; background: var(--bg); padding-top: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 12px -8px var(--bg); }
+.savebtns { display: flex; gap: 8px; }
+.savebtns .btn { flex: 1; min-height: 50px; font-size: 1rem; }
+.compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.compare figure { margin: 0; display: grid; gap: 3px; min-width: 0; }
+.compare canvas { width: 100%; height: auto; display: block; background: var(--stage); border-radius: 2px; }
+.compare figcaption { font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.batchstrip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 4px; }
+.batchstrip button { flex: none; padding: 0; border: 2px solid transparent; border-radius: 3px; background: none; cursor: pointer; position: relative; }
+.batchstrip button.on { border-color: var(--accent); }
+.batchstrip canvas { display: block; height: 44px; width: auto; }
+.batchstrip b, .thumb .refb { position: absolute; left: 2px; top: 2px; font: 600 9px/1 var(--font-mono); background: var(--accent); color: var(--accent-ink); padding: 2px 3px; border-radius: 2px; }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+#holdBtn { user-select: none; -webkit-user-select: none; touch-action: none; }
+#preview { cursor: pointer; touch-action: none; -webkit-user-select: none; user-select: none; }
+.err { color: var(--danger); font-size: 0.82rem; margin: 0; }
+
+.preview { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: center; align-items: center; gap: 6px 8px; padding: 6px 0 2px; }
+.preview .dimtop { grid-column: 1; text-align: center; font-family: var(--font-mono); font-size: 0.8rem; position: relative; padding-bottom: 6px; }
+.preview .dimside { grid-column: 2; grid-row: 2; font-family: var(--font-mono); font-size: 0.8rem; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; position: relative; padding-left: 6px; }
+.dimtop::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border: 1px solid var(--muted); border-top: 0; }
+.dimside::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 6px; border: 1px solid var(--muted); border-right: 0; }
+#preview { grid-column: 1; grid-row: 2; display: block; max-width: 100%; border-radius: 2px; box-shadow: 0 1px 0 var(--line), 0 4px 14px rgba(0,0,0,0.18); background: var(--stage); }
+.spec { margin: 0; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; font-size: 0.85rem; }
+.spec dt { color: var(--muted); }
+.spec dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 0.88rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.note { font-size: 0.8rem; color: var(--muted); margin: 0; }
+.bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; max-width: calc(100% - 32px); z-index: 20; box-shadow: 0 6px 24px rgba(0,0,0,0.3); }
+.saved { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.saved figure { margin: 0; display: grid; gap: 4px; min-width: 0; }
+.saved img { width: 100%; height: auto; border-radius: 3px; background: var(--stage); -webkit-touch-callout: default; }
+.saved figcaption { display: grid; font-size: 0.72rem; min-width: 0; }
+.saved figcaption a { color: var(--ink); font-family: var(--font-mono); overflow-wrap: anywhere; }
+.saved figcaption span { color: var(--muted); }
+.batch { font-size: 0.85rem; margin: 0; }
+.linkbtn { background: none; border: 0; padding: 4px 0; color: var(--muted); text-decoration: underline; cursor: pointer; justify-self: center; font-size: 0.85rem; }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+      <rect x="1" y="1" width="36" height="36" rx="8" fill="var(--ink)"/>
+      <path d="M9 13 L27 9 L30 27 L7 29 Z" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <rect x="9" y="12" width="20" height="14" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+      <circle cx="9" cy="12" r="2.4" fill="var(--accent)"/><circle cx="29" cy="12" r="2.4" fill="var(--accent)"/>
+      <circle cx="29" cy="26" r="2.4" fill="var(--accent)"/><circle cx="9" cy="26" r="2.4" fill="var(--accent)"/>
+    </svg>
+    <div>
+      <h1>Slab Squarer</h1>
+    </div>
+  </div>
+  <label class="btn primary" for="fileIn" aria-label="Add slab photos">
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    Add photos
+  </label>
+  <input id="fileIn" type="file" accept="image/*" multiple hidden>
+</header>
+
+<main class="layout">
+  <section class="work" aria-label="Photo">
+    <div class="strip" id="strip"></div>
+    <div class="stage" id="stage">
+      <canvas id="editor" tabindex="0" aria-label="Slab photo. Drag the four yellow corners onto the slab's corners."></canvas>
+      <canvas id="loupe" width="136" height="136" hidden></canvas>
+      <div class="empty" id="empty" hidden>
+                <label class="btn primary" for="fileIn">Add slab photos</label>
+      </div>
+    </div>
+    <div class="tools">
+      <button class="btn small" id="autoBtn" type="button">Auto-detect</button>
+      <button class="btn small" id="seedBtn" type="button" aria-pressed="false">Seed slab</button>
+      <button class="btn small" id="rotBtn" type="button">Rotate 90°</button>
+      <button class="btn small" id="resetBtn" type="button">Reset corners</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <section class="card" aria-labelledby="h-size">
+      <h2 id="h-size">Slab</h2>
+      <label class="f">Name
+        <input type="text" id="slabName" placeholder="e.g. #12" autocomplete="off">
+      </label>
+      <div class="dims">
+        <label class="f">Length<input type="text" id="dimA" inputmode="decimal" autocomplete="off"></label>
+        <span class="times">×</span>
+        <label class="f">Height<input type="text" id="dimB" inputmode="decimal" autocomplete="off"></label>
+        <div class="seg" role="group" aria-label="Units">
+          <button type="button" data-unit="in" aria-pressed="true">in</button>
+          <button type="button" data-unit="cm" aria-pressed="false">cm</button>
+        </div>
+      </div>
+      <p class="err" id="dimErr" hidden>Enter length and height.</p>
+      <div class="row"><button class="btn small" id="swapBtn" type="button" title="Swap length and height">⇄ Swap</button></div>
+      <div class="row spread sub"><h3>Label</h3><label class="check"><input type="checkbox" id="labelShow"> Show on image</label></div>
+      <div class="lab"><span>Corner</span>
+        <div class="seg" role="group" aria-label="Label corner">
+          <button type="button" data-corner="tl" aria-label="Top left" title="Top left">↖</button>
+          <button type="button" data-corner="tr" aria-label="Top right" title="Top right">↗</button>
+          <button type="button" data-corner="bl" aria-label="Bottom left">↙</button>
+          <button type="button" data-corner="br" aria-label="Bottom right">↘</button>
+        </div>
+      </div>
+      <div class="lab"><span>Color</span>
+        <div class="swatches" role="group" aria-label="Label color">
+          <button type="button" class="sw" data-color="auto" aria-label="Automatic: opposite of the slab" title="Auto: opposite of the slab" style="background: linear-gradient(135deg, #ffffff 50%, #111111 50%)"></button>
+          <button type="button" class="sw" data-color="#ffffff" aria-label="White" style="background:#ffffff"></button>
+          <button type="button" class="sw" data-color="#111111" aria-label="Black" style="background:#111111"></button>
+          <button type="button" class="sw" data-color="#f2b300" aria-label="Yellow" style="background:#f2b300"></button>
+          <button type="button" class="sw" data-color="#e02424" aria-label="Red" style="background:#e02424"></button>
+          <button type="button" class="sw" data-color="#1f6feb" aria-label="Blue" style="background:#1f6feb"></button>
+          <button type="button" class="sw" data-color="#2a9d47" aria-label="Green" style="background:#2a9d47"></button>
+        </div>
+      </div>
+      <div class="lab"><span>Size</span>
+        <div class="seg" role="group" aria-label="Label size">
+          <button type="button" data-lsize="s">Small</button>
+          <button type="button" data-lsize="m">Medium</button>
+          <button type="button" data-lsize="l">Large</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card previewcard" aria-labelledby="h-prev">
+      <div class="row spread"><h2 id="h-prev">Preview</h2><button class="btn small" id="holdBtn" type="button">Hold for original</button></div>
+      <div class="preview">
+        <div class="dimtop" id="dimTop">–</div>
+        <canvas id="preview" width="300" height="150"></canvas>
+        <div class="dimside" id="dimSide">–</div>
+      </div>
+      <div class="refrow" id="refRow" hidden>
+        <canvas id="cmpRef" width="240" height="120"></canvas>
+        <span id="cmpRefCap">Previous</span>
+      </div>
+      <div class="batchstrip" id="batchStrip" aria-label="All slabs with their tone applied"></div>
+      <div class="row spread sub"><h3 id="h-tone">Tone</h3><button class="btn small" id="toneReset" type="button">Reset</button></div>
+      <p class="note" id="refInfo" hidden></p>
+      <div class="row">
+        <button class="btn primary" id="matchBtn" type="button">Match previous</button>
+        <button class="btn small" id="pinBtn" type="button" aria-pressed="false">Set as reference</button>
+      </div>
+      <div class="slider" id="strengthRow" hidden>
+        <label for="strength">Match strength</label><output id="strengthOut" for="strength">80%</output>
+        <input type="range" id="strength" min="0" max="100" step="1" value="80">
+      </div>
+      <details class="adjust" id="adjustBox">
+        <summary>Adjust</summary>
+        <div class="sliders" id="sliders"></div>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="h-exp">
+      <h2 id="h-exp">File</h2>
+      <label class="f">Resolution
+        <select id="resSel"></select>
+      </label>
+      <div class="row">
+        <div class="seg" role="group" aria-label="File type">
+          <button type="button" data-fmt="jpg" aria-pressed="true">JPEG</button>
+          <button type="button" data-fmt="png" aria-pressed="false">PNG</button>
+        </div>
+        <label class="check"><input type="checkbox" id="stamp"> Print size on image</label>
+      </div>
+      <dl class="spec" id="spec">
+        <dt>Image</dt><dd id="sPx">–</dd>
+        <dt>Scale</dt><dd id="sScale">–</dd>
+      </dl>
+      <p class="note" id="capNote" hidden>Reduced to fit phone memory.</p>
+    </section>
+
+    <div class="savebar" id="savebar">
+      <div class="savebtns">
+        <button class="btn primary" id="exportBtn" type="button">Save</button>
+        <button class="btn" id="exportAllBtn" type="button" hidden>Save all</button>
+      </div>
+      <button class="btn primary wide" id="shareNowBtn" type="button" hidden>Save to Photos</button>
+      <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+      <p class="batch" id="batchStatus" role="status" hidden></p>
+      <button class="linkbtn" id="oneByOneBtn" type="button" hidden>Save one at a time</button>
+      <p class="note" id="photosNote" hidden></p>
+    </div>
+
+    <section class="card" id="savedCard" aria-labelledby="h-saved" hidden>
+      <div class="row" style="justify-content: space-between"><h2 id="h-saved">Saved</h2><button class="btn small" id="clearSaved" type="button">Clear</button></div>
+      <div class="saved" id="savedList"></div>
+    </section>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+// ---------- constants ----------
+const MAX_SRC = 16000000;   // iOS canvas area limit is ~16.7M px
+const MAX_OUT = 16000000;
+const DISP_MAX = 2048;
+const GRAB_MOUSE = 48;      // how far (CSS px) from a corner a click still grabs it
+const GRAB_TOUCH = 70;      // same for fingers and pens
+const GRAB_INNER_MOUSE = 14; // grabbing inside the circle moves the corner 1:1
+const GRAB_INNER_TOUCH = 20;
+const SLOW_FACTOR = 1 / 4;   // grabbing near (not on) a corner moves it at a quarter of the pointer's speed
+const PREV_MAX = 900;
+const PRESETS = { in: [[120,55],[126,63],[130,65],[132,79],[136,79]], cm: [[305,140],[320,160],[330,165],[335,200],[345,200]] };
+const RES_OPTS = { in: [10,15,20,25,30,40,50,60], cm: [4,6,8,10,12,16,20,24] };
+
+// ---------- warp core (also sent to a worker) ----------
+function warpPixels(src, sw, sh, H, out, ow, oh, ss, skipOutside, yStart, yEnd) {
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = 0; x < ow; x++) {
+      let r = 0, g = 0, b = 0, a = 0, hits = 0;
+      for (let j = 0; j < ss; j++) {
+        for (let i = 0; i < ss; i++) {
+          const px = x + (i + 0.5) / ss, py = y + (j + 0.5) / ss;
+          const w = H[6] * px + H[7] * py + H[8];
+          let sx = (H[0] * px + H[1] * py + H[2]) / w - 0.5;
+          let sy = (H[3] * px + H[4] * py + H[5]) / w - 0.5;
+          if (skipOutside && (sx < -0.5 || sy < -0.5 || sx > sw - 0.5 || sy > sh - 0.5)) continue;
+          if (sx < 0) sx = 0; if (sy < 0) sy = 0;
+          if (sx > sw - 1) sx = sw - 1; if (sy > sh - 1) sy = sh - 1;
+          const x0 = sx | 0, y0 = sy | 0;
+          const x1 = x0 + 1 < sw ? x0 + 1 : x0, y1 = y0 + 1 < sh ? y0 + 1 : y0;
+          const fx = sx - x0, fy = sy - y0;
+          const i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4, i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
+          const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+          r += src[i00] * w00 + src[i10] * w10 + src[i01] * w01 + src[i11] * w11;
+          g += src[i00 + 1] * w00 + src[i10 + 1] * w10 + src[i01 + 1] * w01 + src[i11 + 1] * w11;
+          b += src[i00 + 2] * w00 + src[i10 + 2] * w10 + src[i01 + 2] * w01 + src[i11 + 2] * w11;
+          a += src[i00 + 3] * w00 + src[i10 + 3] * w10 + src[i01 + 3] * w01 + src[i11 + 3] * w11;
+          hits++;
+        }
+      }
+      if (!hits) continue;
+      const o = (y * ow + x) * 4, k = 1 / hits;
+      out[o] = r * k; out[o + 1] = g * k; out[o + 2] = b * k;
+      out[o + 3] = a * k * hits / (ss * ss);
+    }
+  }
+}
+
+// Non-destructive tone adjustments, applied to rendered pixels only (never to the stored photo).
+// White balance and exposure act in linear light; contrast, highlights and shadows act on luminance
+// so the stone's own hue is preserved.
+function adjustPixels(px, P) {
+  if (!P) return;
+  const ex = P.exposure || 0, co = P.contrast || 0, te = P.temp || 0, ti = P.tint || 0, hi = P.highlights || 0, sh = P.shadows || 0;
+  if (!ex && !co && !te && !ti && !hi && !sh) return;
+  const dec = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const c = i / 255; dec[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+  const N = 4096, enc = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) { const l = i / N; enc[i] = l <= 0.0031308 ? l * 12.92 : 1.055 * Math.pow(l, 1 / 2.4) - 0.055; }
+  const K = 0.005;
+  let rg = Math.pow(2, te * K), bg = Math.pow(2, -te * K), gg = Math.pow(2, -ti * K);
+  const L = 0.2126 * rg + 0.7152 * gg + 0.0722 * bg;
+  const e = Math.pow(2, ex / 50);
+  rg *= e / L; gg *= e / L; bg *= e / L;
+  const kc = Math.pow(2, co / 100);
+  const curve = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) {
+    let v = 0.5 + (i / N - 0.5) * kc;
+    v = v < 0 ? 0 : v > 1 ? 1 : v;
+    v += (sh / 100) * 1.2 * v * (1 - v) * (1 - v);
+    v += (hi / 100) * 1.2 * v * v * (1 - v);
+    curve[i] = v < 0 ? 0 : v > 1 ? 1 : v;
+  }
+  for (let i = 0; i < px.length; i += 4) {
+    let r = dec[px[i]] * rg, g = dec[px[i + 1]] * gg, b = dec[px[i + 2]] * bg;
+    r = enc[r >= 1 ? N : (r * N) | 0]; g = enc[g >= 1 ? N : (g * N) | 0]; b = enc[b >= 1 ? N : (b * N) | 0];
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const y2 = curve[y >= 1 ? N : (y * N) | 0];
+    if (y > 0.002) { const q = y2 / y; r *= q; g *= q; b *= q; } else { const d = y2 - y; r += d; g += d; b += d; }
+    px[i] = r * 255; px[i + 1] = g * 255; px[i + 2] = b * 255;
+  }
+}
+
+// Solve the 3x3 homography mapping src points -> dst points.
+function solveH(src, dst) {
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c;
+    for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+    const d = A[c][c];
+    if (Math.abs(d) < 1e-12) return null;
+    for (let r = 0; r < 8; r++) {
+      if (r === c) continue;
+      const f = A[r][c] / d;
+      if (!f) continue;
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      B[r] -= f * B[c];
+    }
+  }
+  const h = B.map((v, i) => v / A[i][i]); h.push(1);
+  return h;
+}
+const rectPts = (w, h) => [[0, 0], [w, 0], [w, h], [0, h]];
+const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+
+function orderCorners(pts) {
+  const cx = pts.reduce((s, p) => s + p[0], 0) / 4, cy = pts.reduce((s, p) => s + p[1], 0) / 4;
+  const s = pts.slice().sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
+  let first = 0;
+  for (let i = 1; i < 4; i++) if (s[i][0] + s[i][1] < s[first][0] + s[first][1]) first = i;
+  return [0, 1, 2, 3].map(i => s[(first + i) % 4]);
+}
+
+// Output geometry for an item given its corners in some pixel space.
+function outCfg(it, cpx) {
+  const o = orderCorners(cpx);
+  const c = [0, 1, 2, 3].map(i => o[(i + it.rot) % 4]);
+  const top = (dist(c[0], c[1]) + dist(c[3], c[2])) / 2;
+  const side = (dist(c[0], c[3]) + dist(c[1], c[2])) / 2;
+  const L = Math.max(it.a, it.b), S = Math.min(it.a, it.b);
+  let longTop = top >= side;
+  if (it.swap) longTop = !longTop;
+  const wu = longTop ? L : S, hu = longTop ? S : L;
+  return { c, wu, hu, native: Math.max(top / wu, side / hu) };
+}
+function exportSize(cfg) {
+  let ppu = state.res === "auto" ? Math.max(1, Math.floor(cfg.native)) : +state.res;
+  const cap = Math.max(1, Math.floor(Math.sqrt(MAX_OUT / (cfg.wu * cfg.hu))));
+  let capped = false;
+  if (ppu > cap) { ppu = cap; capped = true; }
+  return { ppu, ow: Math.max(1, Math.round(cfg.wu * ppu)), oh: Math.max(1, Math.round(cfg.hu * ppu)), capped };
+}
+
+// ---------- state ----------
+const state = { items: [], cur: -1, unit: "in", res: "auto", fmt: "jpg", stamp: false, lastDims: [126, 63], rot: 0, label: { corner: "tl", color: "auto", size: "m", show: true }, refId: null };
+let nextId = 1, sel = -1, drag = null, view = null, pickingSeed = false;
+const $ = id => document.getElementById(id);
+const editor = $("editor"), ectx = editor.getContext("2d");
+const loupe = $("loupe"), lctx = loupe.getContext("2d");
+const prevCanvas = $("preview"), pctx = prevCanvas.getContext("2d");
+const cur = () => state.items[state.cur] || null;
+
+try {
+  const saved = JSON.parse(localStorage.getItem("slabSquarer") || "null");
+  if (saved) for (const k of ["unit", "res", "fmt", "stamp", "lastDims", "refId"]) if (k in saved) state[k] = saved[k];
+  if (saved && saved.label) Object.assign(state.label, saved.label);
+} catch (e) {}
+function persist() {
+  try { localStorage.setItem("slabSquarer", JSON.stringify({ unit: state.unit, res: state.res, fmt: state.fmt, stamp: state.stamp, lastDims: state.lastDims, label: state.label, refId: state.refId })); } catch (e) {}
+}
+
+// ---------- number helpers ----------
+const trimNum = v => String(Number((+v).toFixed(2)));
+function parseLen(str) {
+  let s = String(str || "").trim().replace(/[″"]/g, "").replace(/\s*(in|inch|inches|cm)\s*$/i, "");
+  if (!s) return NaN;
+  const ft = s.match(/^(\d+(?:\.\d+)?)\s*['′]\s*(.*)$/);
+  if (ft) { const rest = ft[2].trim(); return +ft[1] * 12 + (rest ? parseLen(rest) : 0); }
+  const m = s.match(/^(\d+(?:\.\d+)?)?(?:\s*-?\s*(\d+)\/(\d+))?$/);
+  if (!m || (m[1] === undefined && m[2] === undefined)) return NaN;
+  const whole = m[1] ? +m[1] : 0, frac = m[2] ? +m[2] / +m[3] : 0;
+  return whole + frac;
+}
+function fmtDim(v, unit) {
+  if (unit === "cm") return trimNum(v) + " cm";
+  const ft = Math.floor(v / 12), inch = v - ft * 12;
+  return trimNum(v) + " in" + (ft ? "  (" + ft + "′ " + trimNum(inch) + "″)" : "");
+}
+
+// ---------- image loading ----------
+function loadImg(blob) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => res({ img, url });
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("decode")); };
+    img.src = url;
+  });
+}
+function scaledCanvas(src, w, h, maxSide) {
+  const f = Math.min(1, maxSide / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(h * f));
+  const x = c.getContext("2d");
+  x.imageSmoothingQuality = "high";
+  x.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function makeItem(blob, name, natW, natH, srcDrawable, extra) {
+  const disp = scaledCanvas(srcDrawable, natW, natH, DISP_MAX);
+  const pv = scaledCanvas(disp, disp.width, disp.height, PREV_MAX);
+  const prevData = pv.getContext("2d").getImageData(0, 0, pv.width, pv.height);
+  return Object.assign({
+    id: nextId++, blob, name, natW, natH, disp, prevData,
+    corners: [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]], order: Date.now() * 100 + (nextId % 100),
+    a: state.lastDims[0], b: state.lastDims[1], slabName: "", label: "", rot: 0, swap: false, isSample: false, adj: zeroAdj(), matchFull: null, strength: 80, matchedTo: null, seed: null
+  }, extra || {});
+}
+async function addFiles(files) {
+  const imgs = [...files].filter(f => f && (f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name || "")));
+  if (!imgs.length) return;
+  let added = 0, failed = 0;
+  for (const f of imgs) {
+    try {
+      const { img, url } = await loadImg(f);
+      const it = makeItem(f, f.name || "Pasted photo", img.naturalWidth, img.naturalHeight, img);
+      URL.revokeObjectURL(url);
+      state.items = state.items.filter(x => !x.isSample);
+      state.items.push(it);
+      persistItem(it);
+      added++;
+    } catch (e) { failed++; }
+  }
+  if (added) selectItem(state.items.length - added);
+  if (failed) toast(failed === 1 ? "One photo couldn't be opened. Try saving it as JPEG first (HEIC isn't readable in every browser)." : failed + " photos couldn't be opened. Try JPEG instead of HEIC.");
+}
+
+// ---------- on-device storage: slabs survive a reload ----------
+const DB = (() => {
+  let p = null;
+  function open() {
+    if (p) return p;
+    p = new Promise(res => {
+      try {
+        const r = indexedDB.open("slabSquarer", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("items", { keyPath: "id" });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+        r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    return p;
+  }
+  async function run(mode, fn) {
+    const db = await open();
+    if (!db) return null;
+    return new Promise(res => {
+      try {
+        const t = db.transaction("items", mode);
+        const req = fn(t.objectStore("items"));
+        t.oncomplete = () => res(req ? req.result : true);
+        t.onerror = t.onabort = () => res(null);
+      } catch (e) { res(null); }
+    });
+  }
+  return {
+    put: rec => run("readwrite", st => st.put(rec)),
+    del: id => run("readwrite", st => st.delete(id)),
+    all: () => run("readonly", st => st.getAll())
+  };
+})();
+const saveTimers = {};
+function persistItem(it) {
+  if (!it || it.isSample) return;
+  clearTimeout(saveTimers[it.id]);
+  saveTimers[it.id] = setTimeout(() => {
+    DB.put({ id: it.id, order: it.order, blob: it.blob, name: it.name, corners: it.corners, a: it.a, b: it.b, unit: state.unit,
+      slabName: it.slabName, label: it.label, rot: it.rot, swap: it.swap,
+      adj: it.adj, matchFull: it.matchFull, strength: it.strength, matchedTo: it.matchedTo, seed: it.seed || null });
+  }, 300);
+}
+async function restoreItems() {
+  const recs = (await DB.all()) || [];
+  recs.sort((x, y) => x.order - y.order);
+  let n = 0;
+  for (const r of recs) {
+    try {
+      const { img, url } = await loadImg(r.blob);
+      const it = makeItem(r.blob, r.name, img.naturalWidth, img.naturalHeight, img, {
+        id: r.id, order: r.order, corners: r.corners, a: r.a, b: r.b,
+        slabName: r.slabName || "", label: r.label || "", rot: r.rot || 0, swap: !!r.swap,
+        adj: Object.assign(zeroAdj(), r.adj || {}), matchFull: r.matchFull || null, strength: r.strength == null ? 80 : r.strength, matchedTo: r.matchedTo || null, seed: r.seed || null
+      });
+      URL.revokeObjectURL(url);
+      if (r.unit && r.unit !== state.unit) {
+        const f = state.unit === "cm" ? 2.54 : 1 / 2.54;
+        it.a = Math.round(it.a * f * 10) / 10; it.b = Math.round(it.b * f * 10) / 10;
+      }
+      state.items.push(it);
+      nextId = Math.max(nextId, r.id + 1);
+      n++;
+    } catch (e) { DB.del(r.id); }
+  }
+  return n;
+}
+
+// ---------- strip ----------
+function renderStrip() {
+  const strip = $("strip");
+  strip.textContent = "";
+  state.items.forEach((it, i) => {
+    const b = document.createElement("div");
+    b.className = "thumb" + (i === state.cur ? " active" : "");
+    b.tabIndex = 0; b.setAttribute("role", "button");
+    b.setAttribute("aria-label", "Edit " + (it.slabName || it.name));
+    const c = document.createElement("canvas"); c.width = 148; c.height = 108;
+    const x = c.getContext("2d");
+    const s = Math.max(148 / it.disp.width, 108 / it.disp.height);
+    x.drawImage(it.disp, (148 - it.disp.width * s) / 2, (108 - it.disp.height * s) / 2, it.disp.width * s, it.disp.height * s);
+    const sp = document.createElement("span"); sp.textContent = it.isSample ? "Sample" : (it.slabName || it.name);
+    const del = document.createElement("button"); del.className = "x"; del.type = "button"; del.textContent = "×";
+    del.setAttribute("aria-label", "Remove " + (it.slabName || it.name));
+    del.addEventListener("click", e => { e.stopPropagation(); removeItem(i); });
+    b.append(c, sp, del);
+    if (state.refId === it.id) { const rb = document.createElement("b"); rb.className = "refb"; rb.textContent = "REF"; b.append(rb); }
+    b.addEventListener("click", () => selectItem(i));
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); selectItem(i); } });
+    strip.append(b);
+  });
+  const add = document.createElement("label");
+  add.className = "thumb add"; add.htmlFor = "fileIn";
+  add.innerHTML = "<div><b>+</b>Add photo</div>";
+  strip.append(add);
+  updateSaveButtons();
+}
+function removeItem(i) {
+  if (state.items[i] && state.items[i].id === state.refId) { state.refId = null; persist(); }
+  const gone = state.items[i];
+  if (gone && !gone.isSample) DB.del(gone.id);
+  state.items.splice(i, 1);
+  if (state.cur >= state.items.length) state.cur = state.items.length - 1;
+  else if (i < state.cur) state.cur--;
+  selectItem(state.cur);
+}
+function selectItem(i) {
+  state.cur = i; sel = -1; setPickingSeed(false);
+  renderStrip(); syncFields(); layoutEditor(); schedulePreview();
+}
+
+// ---------- editor ----------
+function layoutEditor() {
+  const it = cur();
+  $("empty").hidden = !!it;
+  editor.hidden = !it;
+  for (const id of ["autoBtn", "seedBtn", "rotBtn", "resetBtn"]) $(id).disabled = !it;
+  if (!it) { view = null; return; }
+  const stage = $("stage");
+  const cw = stage.clientWidth, pad = 22;
+  const maxH = Math.min(window.innerHeight * 0.66, 780);
+  const s = Math.min((cw - 2 * pad) / it.disp.width, (maxH - 2 * pad) / it.disp.height);
+  const w = it.disp.width * s + 2 * pad, h = it.disp.height * s + 2 * pad;
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  view = { s, pad, w, h, dpr };
+  editor.style.width = w + "px"; editor.style.height = h + "px";
+  editor.width = Math.round(w * dpr); editor.height = Math.round(h * dpr);
+  draw();
+}
+function cornerCss(it, i) { return [view.pad + it.corners[i][0] * it.disp.width * view.s, view.pad + it.corners[i][1] * it.disp.height * view.s]; }
+function accent() { return getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#f2b300"; }
+function draw() {
+  const it = cur(); if (!it || !view) return;
+  const { s, pad, w, h, dpr } = view;
+  const x = ectx;
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.clearRect(0, 0, w, h);
+  x.imageSmoothingQuality = "high";
+  x.drawImage(it.disp, pad, pad, it.disp.width * s, it.disp.height * s);
+  const pts = [0, 1, 2, 3].map(i => cornerCss(it, i));
+  const ord = orderCorners(pts);
+  x.save();
+  x.beginPath(); x.rect(0, 0, w, h);
+  x.moveTo(ord[0][0], ord[0][1]); for (let i = 3; i >= 1; i--) x.lineTo(ord[i][0], ord[i][1]); x.closePath();
+  x.fillStyle = "rgba(10,12,11,0.5)"; x.fill("evenodd");
+  x.restore();
+  const ac = accent();
+  x.lineWidth = 2; x.strokeStyle = ac;
+  x.beginPath(); ord.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.stroke();
+  // mark which edge becomes the top of the export
+  const c = [0, 1, 2, 3].map(i => ord[(i + it.rot) % 4]);
+  const mx = (c[0][0] + c[1][0]) / 2, my = (c[0][1] + c[1][1]) / 2;
+  x.font = "600 11px " + getComputedStyle(document.body).fontFamily;
+  x.textAlign = "center"; x.textBaseline = "middle";
+  const tw = x.measureText("TOP").width + 12;
+  x.fillStyle = ac; x.beginPath(); x.roundRect ? x.roundRect(mx - tw / 2, my - 9, tw, 18, 9) : x.rect(mx - tw / 2, my - 9, tw, 18); x.fill();
+  x.fillStyle = "#1b201e"; x.fillText("TOP", mx, my + 0.5);
+  pts.forEach((p, i) => {
+    const r = i === sel ? 13 : 11;
+    x.beginPath(); x.arc(p[0], p[1], r, 0, Math.PI * 2);
+    x.fillStyle = "rgba(242,179,0,0.28)"; x.fill();
+    x.lineWidth = 2.5; x.strokeStyle = i === sel ? "#ffffff" : ac; x.stroke();
+    x.beginPath(); x.arc(p[0], p[1], 2.2, 0, Math.PI * 2); x.fillStyle = "#ffffff"; x.fill();
+  });
+  if (it.seed) {
+    const sx = pad + it.seed[0] * it.disp.width * s, sy = pad + it.seed[1] * it.disp.height * s;
+    x.lineWidth = 3.5; x.strokeStyle = "rgba(0,0,0,0.55)";
+    x.beginPath(); x.arc(sx, sy, 7, 0, Math.PI * 2); x.moveTo(sx - 13, sy); x.lineTo(sx - 4, sy); x.moveTo(sx + 4, sy); x.lineTo(sx + 13, sy);
+    x.moveTo(sx, sy - 13); x.lineTo(sx, sy - 4); x.moveTo(sx, sy + 4); x.lineTo(sx, sy + 13); x.stroke();
+    x.lineWidth = 1.8; x.strokeStyle = ac; x.stroke();
+  }
+}
+function evPt(e) { const r = editor.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function nearest(p) {
+  const it = cur(); let best = -1, bd = Infinity;
+  for (let i = 0; i < 4; i++) { const d = dist(p, cornerCss(it, i)); if (d < bd) { bd = d; best = i; } }
+  return [best, bd];
+}
+editor.addEventListener("pointerdown", e => {
+  if (!cur()) return;
+  const p = evPt(e);
+  if (pickingSeed) {
+    const it = cur();
+    it.seed = [Math.min(1, Math.max(0, (p[0] - view.pad) / (it.disp.width * view.s))), Math.min(1, Math.max(0, (p[1] - view.pad) / (it.disp.height * view.s)))];
+    setPickingSeed(false);
+    e.preventDefault();
+    runDetect(it);
+    return;
+  }
+  const [i, d] = nearest(p);
+  const hitR = e.pointerType === "mouse" ? GRAB_MOUSE : GRAB_TOUCH;
+  if (d > hitR) return;
+  const c = cornerCss(cur(), i);
+  // On the circle: follow 1:1. Near it: fine-tune mode, the corner moves at a fraction of the pointer's speed.
+  const inner = e.pointerType === "mouse" ? GRAB_INNER_MOUSE : GRAB_INNER_TOUCH;
+  const slow = d > inner;
+  drag = { i, off: [p[0] - c[0], p[1] - c[1]], id: e.pointerId, slow, startP: p, startC: c };
+  sel = i;
+  editor.setPointerCapture(e.pointerId);
+  editor.classList.add("grabbing");
+  e.preventDefault();
+  draw(); drawLoupe();
+});
+editor.addEventListener("pointermove", e => {
+  const it = cur(); if (!it) return;
+  const p = evPt(e);
+  if (!drag) { editor.classList.toggle("grab", nearest(p)[1] <= GRAB_MOUSE); return; }
+  if (e.pointerId !== drag.id) return;
+  const tx = drag.slow ? drag.startC[0] + (p[0] - drag.startP[0]) * SLOW_FACTOR : p[0] - drag.off[0];
+  const ty = drag.slow ? drag.startC[1] + (p[1] - drag.startP[1]) * SLOW_FACTOR : p[1] - drag.off[1];
+  const nx = (tx - view.pad) / (it.disp.width * view.s);
+  const ny = (ty - view.pad) / (it.disp.height * view.s);
+  it.corners[drag.i] = [Math.min(1, Math.max(0, nx)), Math.min(1, Math.max(0, ny))];
+  draw(); drawLoupe(); schedulePreview();
+});
+function endDrag(e) { if (drag && e.pointerId === drag.id) { drag = null; loupe.hidden = true; editor.classList.remove("grabbing"); } }
+editor.addEventListener("pointerup", endDrag);
+editor.addEventListener("pointercancel", endDrag);
+editor.addEventListener("keydown", e => {
+  const it = cur(); if (!it) return;
+  if (/^[1-4]$/.test(e.key)) { sel = +e.key - 1; draw(); return; }
+  const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!mv) return;
+  if (sel < 0) sel = 0;
+  e.preventDefault();
+  const step = e.shiftKey ? 10 : 1;
+  const c = it.corners[sel];
+  it.corners[sel] = [Math.min(1, Math.max(0, c[0] + mv[0] * step / it.disp.width)), Math.min(1, Math.max(0, c[1] + mv[1] * step / it.disp.height))];
+  draw(); schedulePreview();
+});
+function drawLoupe() {
+  const it = cur(); if (!it || !drag) return;
+  const c = cornerCss(it, drag.i);
+  const leftHalf = c[0] < view.w / 2;
+  const stage = $("stage");
+  loupe.style.left = (leftHalf ? stage.clientWidth - 146 : 10) + "px";
+  loupe.hidden = false;
+  const S = 136;
+  const zoom = Math.min(6, Math.max(2.5, view.s * 4));
+  const R = S / 2 / zoom;
+  const dx = it.corners[drag.i][0] * it.disp.width, dy = it.corners[drag.i][1] * it.disp.height;
+  const x = lctx;
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.fillStyle = "#0e100f"; x.fillRect(0, 0, S, S);
+  x.save();
+  x.beginPath(); x.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2); x.clip();
+  x.setTransform(zoom, 0, 0, zoom, S / 2 - dx * zoom, S / 2 - dy * zoom);
+  x.imageSmoothingEnabled = true;
+  x.drawImage(it.disp, 0, 0);
+  const pts = it.corners.map(([u, v]) => [u * it.disp.width, v * it.disp.height]);
+  const ord = orderCorners(pts);
+  x.lineWidth = 1.5 / zoom; x.strokeStyle = accent();
+  x.beginPath(); ord.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.stroke();
+  x.restore();
+  x.strokeStyle = "#ffffff"; x.lineWidth = 1;
+  x.beginPath(); x.moveTo(S / 2, S / 2 - 14); x.lineTo(S / 2, S / 2 + 14); x.moveTo(S / 2 - 14, S / 2); x.lineTo(S / 2 + 14, S / 2); x.stroke();
+}
+
+// ---------- auto-detect: guess the slab's four corners ----------
+// 1) blur away veining, 2) separate the slab from the yard by colour distance from the slab's
+// centre (Otsu threshold), 3) keep the connected region under the centre, 4) take the largest
+// quadrilateral inside its convex hull, 5) snap each side to the strongest nearby edge.
+function boxBlur(a, w, h, r) {
+  const t = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) {
+    let s = 0; const o = y * w;
+    for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      t[o + x] = s / (2 * r + 1);
+      s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let s = 0;
+    for (let y = -r; y <= r; y++) s += t[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      a[y * w + x] = s / (2 * r + 1);
+      s += t[Math.min(h - 1, y + r + 1) * w + x] - t[Math.max(0, y - r) * w + x];
+    }
+  }
+}
+function morph(m, w, h, r, grow) {
+  // separable square dilate (grow) or erode, sliding-window counts so cost doesn't grow with r
+  const t = new Uint8Array(m.length), o = new Uint8Array(m.length), win = 2 * r + 1;
+  const pass = (src, dst, len, count, stride, lineStride) => {
+    for (let l = 0; l < count; l++) {
+      const base = l * lineStride;
+      let s = grow ? 0 : r;                       // out-of-range counts as 0 for grow, 1 for erode
+      for (let k = 0; k <= r && k < len; k++) s += src[base + k * stride];
+      if (!grow && r >= len) s += r + 1 - len;
+      for (let i = 0; i < len; i++) {
+        dst[base + i * stride] = grow ? (s > 0 ? 1 : 0) : (s === win ? 1 : 0);
+        const add = i + r + 1, rem = i - r;
+        s += add < len ? src[base + add * stride] : (grow ? 0 : 1);
+        s -= rem >= 0 ? src[base + rem * stride] : (grow ? 0 : 1);
+      }
+    }
+  };
+  pass(m, t, w, h, 1, w);
+  pass(t, o, h, w, w, 1);
+  return o;
+}
+function convexHull(pts) {
+  pts = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  up.pop(); lo.pop();
+  return lo.concat(up);
+}
+function polyArea(q) { let a = 0; for (let i = 0; i < q.length; i++) { const p = q[i], r = q[(i + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; } return Math.abs(a) / 2; }
+function inQuad(q, x, y) {
+  let sgn = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = q[i], b = q[(i + 1) % 4], c = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+    if (c !== 0) { if (sgn && Math.sign(c) !== sgn) return false; sgn = Math.sign(c); }
+  }
+  return true;
+}
+function detectSlab(it) {
+  const src = it.disp;
+  const f = Math.min(1, 480 / Math.max(src.width, src.height));
+  const w = Math.max(16, Math.round(src.width * f)), h = Math.max(16, Math.round(src.height * f));
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+  const cx2 = cv.getContext("2d", { willReadFrequently: true });
+  cx2.drawImage(src, 0, 0, w, h);
+  const d = cx2.getImageData(0, 0, w, h).data;
+  const n = w * h, mn = Math.min(w, h), R = new Float32Array(n), G = new Float32Array(n), B = new Float32Array(n);
+  for (let i = 0; i < n; i++) { R[i] = d[i * 4]; G[i] = d[i * 4 + 1]; B[i] = d[i * 4 + 2]; }
+
+  // --- edge map: lightly smoothed grey, Sobel gradients (kept sharp for precise edges) ---
+  const gray = new Float32Array(n);
+  for (let i = 0; i < n; i++) gray[i] = 0.3 * R[i] + 0.59 * G[i] + 0.11 * B[i];
+  boxBlur(gray, w, h, 1);
+  const GX = new Float32Array(n), GY = new Float32Array(n), mags = [];
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    GX[i] = gray[i - w + 1] + 2 * gray[i + 1] + gray[i + w + 1] - gray[i - w - 1] - 2 * gray[i - 1] - gray[i + w - 1];
+    GY[i] = gray[i + w - 1] + 2 * gray[i + w] + gray[i + w + 1] - gray[i - w - 1] - 2 * gray[i - w] - gray[i - w + 1];
+    if ((x + y) % 7 === 0) mags.push(Math.hypot(GX[i], GY[i]));
+  }
+  mags.sort((a, b) => a - b);
+  const clip = Math.max(40, mags[Math.floor(mags.length * 0.92)] || 40);
+  const gAt = (x, y) => {                       // bilinear gradient sample
+    if (x < 1 || y < 1 || x >= w - 2 || y >= h - 2) return [0, 0];
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * w + x0;
+    const l = (A) => (A[i] * (1 - fx) + A[i + 1] * fx) * (1 - fy) + (A[i + w] * (1 - fx) + A[i + w + 1] * fx) * fy;
+    return [l(GX), l(GY)];
+  };
+
+  // light-blurred colour for checking which side of an edge the slab is on
+  const r1 = R.slice(), g1 = G.slice(), b1 = B.slice();
+  for (const ch of [r1, g1, b1]) boxBlur(ch, w, h, 2);
+  // --- colour map: heavy blur smears veins into the slab face ---
+  const br = Math.max(3, Math.round(mn / 55));
+  for (const ch of [R, G, B]) { boxBlur(ch, w, h, br); boxBlur(ch, w, h, br); boxBlur(ch, w, h, br); }
+  // texture: local contrast. Speckled granite vs smooth asphalt/sky can share an average colour
+  const TX = new Float32Array(n), gm = gray.slice(), g2 = new Float32Array(n);
+  for (let i = 0; i < n; i++) g2[i] = gray[i] * gray[i];
+  for (const ch of [gm, g2]) { boxBlur(ch, w, h, br); boxBlur(ch, w, h, br); }
+  for (let i = 0; i < n; i++) TX[i] = Math.sqrt(Math.max(0, g2[i] - gm[i] * gm[i]));
+  boxBlur(TX, w, h, br);
+  const TW = 1.2;
+  const win = Math.max(3, Math.round(mn * 0.035));
+  const med = a => { a.sort((p, q) => p - q); return a[a.length >> 1]; };
+  const patch = (px, py) => {
+    px = Math.min(w - 1, Math.max(0, Math.round(px))); py = Math.min(h - 1, Math.max(0, Math.round(py)));
+    const rs = [], gs = [], bs = [], ts = [];
+    for (let y = Math.max(0, py - win); y <= Math.min(h - 1, py + win); y++) for (let x = Math.max(0, px - win); x <= Math.min(w - 1, px + win); x++) { const i = y * w + x; rs.push(R[i]); gs.push(G[i]); bs.push(B[i]); ts.push(TX[i]); }
+    return { c: [med(rs), med(gs), med(bs)], t: med(ts), x: px, y: py };
+  };
+  const cdist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  // --- colour hypotheses for the slab face ---
+  const cur0 = orderCorners(it.corners.map(([u, v]) => [u * w, v * h]));
+  const isDefault = it.corners.every((p, i) => Math.abs(p[0] - [0.12, 0.88, 0.88, 0.12][i]) < 1e-3 && Math.abs(p[1] - [0.12, 0.12, 0.88, 0.88][i]) < 1e-3);
+  let probes, anchor;
+  if (it.seed) {
+    anchor = [it.seed[0] * w, it.seed[1] * h];
+    const o = win * 2.2;
+    probes = [[0, 0], [o, 0], [-o, 0], [0, o], [0, -o]].map(([dx, dy]) => patch(anchor[0] + dx, anchor[1] + dy));
+  } else {
+    probes = [];
+    for (const v of [0.3, 0.5, 0.7]) for (const u of [0.3, 0.5, 0.7]) {
+      const q = cur0;
+      probes.push(patch(
+        (1 - u) * (1 - v) * q[0][0] + u * (1 - v) * q[1][0] + u * v * q[2][0] + (1 - u) * v * q[3][0],
+        (1 - u) * (1 - v) * q[0][1] + u * (1 - v) * q[1][1] + u * v * q[2][1] + (1 - u) * v * q[3][1]));
+    }
+  }
+  // medoid first, then other clearly different colours (a probe that landed on the yard or a vein)
+  const fdist = (p, q) => Math.hypot(cdist(p.c, q.c), TW * (p.t - q.t));
+  const sumD = probes.map(p => probes.reduce((a, q) => a + fdist(p, q), 0));
+  const orderIdx = probes.map((_, i) => i).sort((a, b) => sumD[a] - sumD[b]);
+  const refs = [];
+  for (const i of orderIdx) {
+    if (refs.length >= (it.seed ? 2 : 4)) break;
+    if (refs.every(r => fdist(r, probes[i]) > 18)) refs.push(probes[i]);
+  }
+
+  // --- segmentation candidates ---
+  const mr2 = Math.max(1, Math.round(mn / 120)), perim = 2 * (w + h);
+  const dist = new Float32Array(n);
+  const cands = [];
+  const quadFromComp = comp => {
+    const pts = [];
+    for (let y = 0; y < h; y++) {
+      let l = -1, r = -1; const o = y * w;
+      for (let x = 0; x < w; x++) if (comp[o + x]) { if (l < 0) l = x; r = x; }
+      if (l >= 0) pts.push([l, y], [r + 1, y]);
+    }
+    let hull = convexHull(pts);
+    if (hull.length < 4) return null;
+    if (hull.length > 40) { const st = hull.length / 40; hull = Array.from({ length: 40 }, (_, k) => hull[Math.floor(k * st)]); }
+    let quad = null, bestA = 0; const m = hull.length;
+    for (let a = 0; a < m; a++) for (let b = a + 1; b < m; b++) for (let c = b + 1; c < m; c++) for (let e = c + 1; e < m; e++) {
+      const A = polyArea([hull[a], hull[b], hull[c], hull[e]]);
+      if (A > bestA) { bestA = A; quad = [hull[a], hull[b], hull[c], hull[e]]; }
+    }
+    return quad && bestA > n * 0.015 ? orderCorners(quad.map(p => p.slice())) : null;
+  };
+  for (const ref of refs) {
+    const [mr, mg, mb] = ref.c, mt = ref.t; let maxD = 1;
+    for (let i = 0; i < n; i++) { const v = Math.hypot(R[i] - mr, G[i] - mg, B[i] - mb, TW * (TX[i] - mt)); dist[i] = v; if (v > maxD) maxD = v; }
+    const hist = new Float64Array(256);
+    for (let i = 0; i < n; i++) hist[Math.min(255, (dist[i] / maxD * 255) | 0)]++;
+    let sumAll = 0; for (let i = 0; i < 256; i++) sumAll += i * hist[i];
+    let wB = 0, sumB = 0, best = -1, thrBin = 40;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (!wB) continue;
+      const wF = n - wB; if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sumAll - sumB) / wF, between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) { best = between; thrBin = t; }
+    }
+    const thr0 = (thrBin + 0.5) / 255 * maxD;
+    const sx = Math.round(anchor ? anchor[0] : ref.x), sy = Math.round(anchor ? anchor[1] : ref.y);
+    for (const k of [1.15, 0.9, 0.7]) {
+      let mask = new Uint8Array(n);
+      for (let i = 0; i < n; i++) mask[i] = dist[i] <= thr0 * k ? 1 : 0;
+      mask = morph(morph(mask, w, h, mr2 * 2, true), w, h, mr2 * 2, false);  // close vein gaps
+      mask = morph(morph(mask, w, h, mr2 * 3, false), w, h, mr2 * 3, true);  // break thin bridges to the yard
+      let seed = -1, bd = Infinity; const sw = win * 2;
+      for (let y = Math.max(0, sy - sw); y < Math.min(h, sy + sw); y++) for (let x = Math.max(0, sx - sw); x < Math.min(w, sx + sw); x++) {
+        const i = y * w + x; if (mask[i]) { const dd = (x - sx) ** 2 + (y - sy) ** 2; if (dd < bd) { bd = dd; seed = i; } }
+      }
+      if (seed < 0) continue;
+      const comp = new Uint8Array(n), stack = [seed]; comp[seed] = 1; let a = 0, border = 0;
+      while (stack.length) {
+        const i = stack.pop(); a++;
+        const x = i % w, y = (i / w) | 0;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) border++;
+        if (x > 0 && mask[i - 1] && !comp[i - 1]) { comp[i - 1] = 1; stack.push(i - 1); }
+        if (x < w - 1 && mask[i + 1] && !comp[i + 1]) { comp[i + 1] = 1; stack.push(i + 1); }
+        if (y > 0 && mask[i - w] && !comp[i - w]) { comp[i - w] = 1; stack.push(i - w); }
+        if (y < h - 1 && mask[i + w] && !comp[i + w]) { comp[i + w] = 1; stack.push(i + w); }
+      }
+      if (a < n * 0.015 || a > n * 0.995) continue;
+      const quad = quadFromComp(comp);
+      if (quad) cands.push({ quad, comp, border: border / perim });
+    }
+  }
+  if (!isDefault) cands.push({ quad: cur0, comp: null, border: 0 });
+  if (!cands.length) return null;
+
+  // --- snap each side to the strongest straight edge near it ---
+  const NS = 36;
+  const sideScore = (P, Q) => {
+    const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nx = (Q[1] - P[1]) / L, ny = -(Q[0] - P[0]) / L;
+    let pos = 0, neg = 0;
+    for (let k = 0; k < NS; k++) {
+      const t = 0.08 + 0.84 * (k + 0.5) / NS, g = gAt(P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t);
+      const v = g[0] * nx + g[1] * ny;
+      if (v > 0) pos += v > clip ? clip : v; else neg -= v < -clip ? -clip : v;
+    }
+    // one consistent light/dark direction wins; veins (mixed directions) and an occluding
+    // object with the opposite contrast count against it instead of adding up
+    return (Math.max(pos, neg) - 0.6 * Math.min(pos, neg)) / NS / clip;
+  };
+  const intersect = (a, b) => {                   // lines given as [P, Q]
+    const d1 = [a[1][0] - a[0][0], a[1][1] - a[0][1]], d2 = [b[1][0] - b[0][0], b[1][1] - b[0][1]];
+    const den = d1[0] * d2[1] - d1[1] * d2[0];
+    if (Math.abs(den) < 1e-6) return null;
+    const t = ((b[0][0] - a[0][0]) * d2[1] - (b[0][1] - a[0][1]) * d2[0]) / den;
+    return [a[0][0] + d1[0] * t, a[0][1] + d1[1] * t];
+  };
+  const refine = (quad, radii) => {
+    let q = quad.map(p => p.slice()), scores = [0, 0, 0, 0];
+    for (const Rr of radii || [Math.max(6, mn * 0.06), Math.max(3, mn * 0.02)]) {
+      const lines = [];
+      for (let s = 0; s < 4; s++) {
+        const P = q[s], Q = q[(s + 1) % 4];
+        const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nx = (Q[1] - P[1]) / L, ny = -(Q[0] - P[0]) / L;
+        const line = (d0, d1) => [[P[0] + nx * d0, P[1] + ny * d0], [Q[0] + nx * d1, Q[1] + ny * d1]];
+        let best = sideScore(P, Q), b0 = 0, b1 = 0;
+        const st = Math.max(1, Rr / 8);
+        for (let d0 = -Rr; d0 <= Rr; d0 += st) for (let d1 = -Rr; d1 <= Rr; d1 += st) {
+          const l = line(d0, d1), v = sideScore(l[0], l[1]);
+          if (v > best) { best = v; b0 = d0; b1 = d1; }
+        }
+        for (const fs of [st / 2, st / 4, 0.25]) {
+          let improved = true;
+          while (improved) {
+            improved = false;
+            for (const [e0, e1] of [[fs, 0], [-fs, 0], [0, fs], [0, -fs], [fs, fs], [-fs, -fs]]) {
+              const l = line(b0 + e0, b1 + e1), v = sideScore(l[0], l[1]);
+              if (v > best + 1e-6) { best = v; b0 += e0; b1 += e1; improved = true; }
+            }
+          }
+        }
+        lines.push(line(b0, b1)); scores[s] = best;
+      }
+      const nq = [];
+      for (let s = 0; s < 4; s++) {
+        const c = intersect(lines[(s + 3) % 4], lines[s]);
+        nq.push(c && Math.hypot(c[0] - q[s][0], c[1] - q[s][1]) < Rr * 3 ? c : q[s]);
+      }
+      q = nq;
+    }
+    return { q, scores };
+  };
+  const sizePrior = A => Math.min(1, 0.3 + 1.4 * A);
+  const angleOk = q => {
+    for (let i = 0; i < 4; i++) {
+      const a = q[(i + 3) % 4], b = q[i], c = q[(i + 1) % 4];
+      const u = [a[0] - b[0], a[1] - b[1]], v = [c[0] - b[0], c[1] - b[1]];
+      const cos = (u[0] * v[0] + u[1] * v[1]) / ((Math.hypot(...u) * Math.hypot(...v)) || 1);
+      if (cos > 0.906 || cos < -0.906) return false;   // corners between ~25° and ~155°
+    }
+    return true;
+  };
+
+  // --- straight-line candidates (Hough): catches slabs whose colour blends into the background ---
+  const diag = Math.ceil(Math.hypot(w, h)), rhoN = 2 * diag + 1, TN = 180;
+  const acc = new Float32Array(TN * rhoN), cosT = new Float32Array(TN), sinT = new Float32Array(TN);
+  for (let t = 0; t < TN; t++) { cosT[t] = Math.cos(t * Math.PI / TN); sinT[t] = Math.sin(t * Math.PI / TN); }
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) {
+    const i = y * w + x, gx = GX[i], gy = GY[i], m = Math.hypot(gx, gy);
+    if (m < clip * 0.35) continue;
+    let t0 = Math.round(Math.atan2(gy, gx) * TN / Math.PI); t0 = ((t0 % TN) + TN) % TN;
+    const wgt = Math.min(m, clip);
+    for (let dt = -2; dt <= 2; dt++) {
+      let t = t0 + dt, flip = 1;
+      if (t < 0) { t += TN; flip = -1; } else if (t >= TN) { t -= TN; flip = -1; }
+      const rho = Math.round(x * cosT[t] + y * sinT[t]);
+      acc[t * rhoN + rho + diag] += wgt;
+    }
+  }
+  // real slab edges wobble a pixel or two: pool neighbouring distances so their votes add up
+  { const row = new Float32Array(rhoN);
+    for (let t = 0; t < TN; t++) {
+      const o = t * rhoN; row.set(acc.subarray(o, o + rhoN));
+      let s5 = 0; for (let r = 0; r < 3 && r < rhoN; r++) s5 += row[r];
+      for (let r = 0; r < rhoN; r++) { acc[o + r] = s5; if (r + 3 < rhoN) s5 += row[r + 3]; if (r - 2 >= 0) s5 -= row[r - 2]; }
+    } }
+  const houghLines = [];
+  let firstPeak = 0;
+  for (let k = 0; k < 32; k++) {
+    let bi = -1, bv = 0;
+    for (let i = 0; i < acc.length; i++) if (acc[i] > bv) { bv = acc[i]; bi = i; }
+    if (!firstPeak) firstPeak = bv;
+    if (bi < 0 || bv < Math.max(mn * clip * 0.1, firstPeak * 0.12)) break;
+    const t = (bi / rhoN) | 0, rho = (bi % rhoN) - diag;
+    houghLines.push({ t, rho, v: bv });
+    for (let dt = -6; dt <= 6; dt++) {
+      let tt = t + dt, rr = rho;
+      if (tt < 0) { tt += TN; rr = -rho; } else if (tt >= TN) { tt -= TN; rr = -rho; }
+      for (let dr = -10; dr <= 10; dr++) { const ri = rr + dr + diag; if (ri >= 0 && ri < rhoN) acc[tt * rhoN + ri] = 0; }
+    }
+  }
+  const lineOf = L => { const c = cosT[L.t], sn = sinT[L.t], x0 = c * L.rho, y0 = sn * L.rho; return [[x0 - sn * 1000, y0 + c * 1000], [x0 + sn * 1000, y0 - c * 1000]]; };
+  const Hs = houghLines.filter(L => Math.abs(sinT[L.t]) > 0.7071).slice(0, 10).map(lineOf);
+  const Vs = houghLines.filter(L => Math.abs(sinT[L.t]) <= 0.7071).slice(0, 10).map(lineOf);
+  const hough = [];
+  for (let a = 0; a < Hs.length; a++) for (let b = a + 1; b < Hs.length; b++)
+    for (let c = 0; c < Vs.length; c++) for (let e = c + 1; e < Vs.length; e++) {
+      const pts = [intersect(Hs[a], Vs[c]), intersect(Hs[a], Vs[e]), intersect(Hs[b], Vs[c]), intersect(Hs[b], Vs[e])];
+      if (pts.some(p => !p || p[0] < -0.03 * w || p[0] > 1.03 * w || p[1] < -0.03 * h || p[1] > 1.03 * h)) continue;
+      const q = orderCorners(pts);
+      if (!angleOk(q) || polyArea(q) < n * 0.015) continue;
+      if (anchor && !inQuad(q, anchor[0], anchor[1])) continue;
+      const sc = [0, 1, 2, 3].map(s => sideScore(q[s], q[(s + 1) % 4]));
+      const edge = 0.65 * sc.reduce((x, y) => x + y, 0) / 4 + 0.35 * Math.min(...sc);
+      hough.push({ q, pre: edge * sizePrior(polyArea(q) / n) });
+    }
+  hough.sort((x, y) => y.pre - x.pre);
+
+  // --- score every candidate: edge support × agreement with the colour region × size ---
+  const comps = cands.filter(c => c.comp && c.border < 0.04).map(c => c.comp);
+  const fillOf = (q, comp) => {
+    let inn = 0, tot = 0, out = 0;
+    const xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+    const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(w - 1, Math.max(...xs)), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(h - 1, Math.max(...ys));
+    for (let y = 0; y < h; y += 3) for (let x = 0; x < w; x += 3) {
+      const insideQ = x >= x0 && x <= x1 && y >= y0 && y <= y1 && inQuad(q, x, y);
+      if (insideQ) { tot++; inn += comp[y * w + x]; } else out += comp[y * w + x];
+    }
+    const precision = tot ? inn / tot : 0, leak = (inn + out) ? out / (inn + out) : 1;
+    return precision * (1 - leak);
+  };
+  const colAt = (x, y) => { x = Math.min(w - 1, Math.max(0, Math.round(x))); y = Math.min(h - 1, Math.max(0, Math.round(y))); const i = y * w + x; return [r1[i], g1[i], b1[i]]; };
+  const polarity = q => {
+    // slab face colour = median inside the quad; each side should have it on the inside, not the outside
+    const xs = q.map(p => p[0]), ys = q.map(p => p[1]), rs = [], gs = [], bs = [];
+    const x0 = Math.max(0, Math.min(...xs)), x1 = Math.min(w - 1, Math.max(...xs)), y0 = Math.max(0, Math.min(...ys)), y1 = Math.min(h - 1, Math.max(...ys));
+    const st = Math.max(2, Math.round(Math.min(x1 - x0, y1 - y0) / 24));
+    for (let y = y0; y <= y1; y += st) for (let x = x0; x <= x1; x += st) if (inQuad(q, x, y)) { const c = colAt(x, y); rs.push(c[0]); gs.push(c[1]); bs.push(c[2]); }
+    if (rs.length < 8) return [0, 0, 0, 0];
+    const ref = [med(rs), med(gs), med(bs)], off = Math.max(2, mn * 0.012);
+    return [0, 1, 2, 3].map(s => {
+      const P = q[s], Q = q[(s + 1) % 4], L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nx = (Q[1] - P[1]) / L, ny = -(Q[0] - P[0]) / L;
+      let good = 0;
+      for (let k = 0; k < 24; k++) {
+        const t = 0.08 + 0.84 * (k + 0.5) / 24, x = P[0] + (Q[0] - P[0]) * t, y = P[1] + (Q[1] - P[1]) * t;
+        const dIn = cdist(colAt(x - nx * off, y - ny * off), ref), dOut = cdist(colAt(x + nx * off, y + ny * off), ref);
+        if (dOut > dIn + 6) good++;
+      }
+      return good / 24;
+    });
+  };
+  const regionContrast = q => {
+    // colour + texture just inside vs just outside each side; a line through the slab has slab on both sides
+    const dd = Math.max(3, br);
+    const fAt = (x, y) => { x = Math.min(w - 1, Math.max(0, Math.round(x))); y = Math.min(h - 1, Math.max(0, Math.round(y))); const i = y * w + x; return [r1[i], g1[i], b1[i], TW * TX[i]]; };
+    return [0, 1, 2, 3].map(s => {
+      const P = q[s], Q = q[(s + 1) % 4], L = Math.hypot(Q[0] - P[0], Q[1] - P[1]) || 1, nx = (Q[1] - P[1]) / L, ny = -(Q[0] - P[0]) / L;
+      const ins = [[], [], [], []], outs = [[], [], [], []];
+      for (let k = 0; k < 24; k++) {
+        const t = 0.08 + 0.84 * (k + 0.5) / 24, x = P[0] + (Q[0] - P[0]) * t, y = P[1] + (Q[1] - P[1]) * t;
+        const a = fAt(x - nx * dd, y - ny * dd), b = fAt(x + nx * dd, y + ny * dd);
+        for (let c = 0; c < 4; c++) { ins[c].push(a[c]); outs[c].push(b[c]); }
+      }
+      const mi = ins.map(med), mo = outs.map(med);
+      return Math.min(1, Math.hypot(mi[0] - mo[0], mi[1] - mo[1], mi[2] - mo[2], mi[3] - mo[3]) / 45);
+    });
+  };
+  const scoreQuad = (q, scores0, comp) => {
+    const pol = polarity(q), rc = regionContrast(q);
+    const scores = scores0.map((v, i) => v * (0.3 + 0.7 * pol[i]) * (0.35 + 0.65 * rc[i]));
+    const edge = 0.65 * scores.reduce((a, b) => a + b, 0) / 4 + 0.35 * Math.min(...scores);
+    let fill = 0.8;
+    if (comp) fill = fillOf(q, comp);
+    else if (comps.length) fill = Math.max(0.5, ...comps.map(cm => fillOf(q, cm)));
+    return edge * (0.35 + 0.65 * fill) * sizePrior(polyArea(q) / n);
+  };
+  const dedup = [];
+  let bestC = null;
+  const consider = (quad, comp, radii) => {
+    if (dedup.some(o => o.every((p, i) => Math.hypot(p[0] - quad[i][0], p[1] - quad[i][1]) < 2))) return;
+    dedup.push(quad);
+    const { q, scores } = refine(quad, radii);
+    if (!angleOk(q) || polyArea(q) < n * 0.015) return;
+    if (anchor && !inQuad(q, anchor[0], anchor[1])) return;
+    const score = scoreQuad(q, scores, comp);
+    if (!bestC || score > bestC.score) bestC = { q, score };
+  };
+  for (const c of cands) consider(c.quad, c.comp);
+  for (const hq of hough.slice(0, 10)) consider(hq.q, null, [Math.max(3, mn * 0.02)]);   // Hough lines are already close: small nudge only
+  if (!bestC) return null;
+  // gradients live on pixel indices; +0.5 moves them to true image positions
+  return bestC.q.map(([x, y]) => [Math.min(1, Math.max(0, (x + 0.5) / w)), Math.min(1, Math.max(0, (y + 0.5) / h))]);
+}
+function dist2(p, q) { return Math.hypot(p[0] - q[0], p[1] - q[1]) || 1e-6; }
+function runDetect(it) {
+  const btn = $("autoBtn");
+  btn.disabled = true; btn.textContent = "Finding…";
+  draw();
+  setTimeout(() => {                              // let the button repaint before the heavy work
+    let c = null;
+    try { c = detectSlab(it); } catch (e) { c = null; }
+    btn.textContent = "Auto-detect"; btn.disabled = !cur();
+    if (cur() !== it) return;
+    if (!c) { draw(); persistItem(it); toast("Couldn't find the slab's edges. Place the corners by hand."); return; }
+    it.corners = c; sel = -1;
+    draw(); schedulePreview();
+  }, 30);
+}
+function setPickingSeed(on) {
+  pickingSeed = !!on;
+  $("seedBtn").setAttribute("aria-pressed", String(pickingSeed));
+  editor.classList.toggle("seeding", pickingSeed);
+}
+$("autoBtn").addEventListener("click", () => { const it = cur(); if (!it) return; setPickingSeed(false); runDetect(it); });
+$("seedBtn").addEventListener("click", () => { if (!cur()) return; setPickingSeed(!pickingSeed); if (pickingSeed) toast("Tap the slab face."); });
+$("rotBtn").addEventListener("click", () => { const it = cur(); if (!it) return; it.rot = (it.rot + 1) % 4; draw(); schedulePreview(); });
+$("resetBtn").addEventListener("click", () => { const it = cur(); if (!it) return; setPickingSeed(false); it.corners = [[0.12, 0.12], [0.88, 0.12], [0.88, 0.88], [0.12, 0.88]]; draw(); schedulePreview(); });
+
+// ---------- fields ----------
+function syncFields() {
+  const it = cur();
+  for (const id of ["slabName", "dimA", "dimB", "swapBtn", "exportBtn", "resSel"]) $(id).disabled = !it;
+  syncLabel();
+  document.querySelectorAll("[data-unit]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.unit === state.unit)));
+  document.querySelectorAll("[data-fmt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fmt === state.fmt)));
+  $("stamp").checked = state.stamp;
+  buildRes();
+  if (!it) return;
+  $("slabName").value = it.slabName || it.label || "";
+  $("dimA").value = it.a ? trimNum(it.a) : "";
+  $("dimB").value = it.b ? trimNum(it.b) : "";
+  $("dimErr").hidden = true;
+}
+function buildRes() {
+  const sel = $("resSel"); const u = state.unit === "in" ? "px/in" : "px/cm";
+  const keep = state.res;
+  sel.textContent = "";
+  const o = document.createElement("option"); o.value = "auto"; o.id = "resAuto"; o.textContent = "Match the photo (sharpest)"; sel.append(o);
+  RES_OPTS[state.unit].forEach(v => { const op = document.createElement("option"); op.value = String(v); op.textContent = v + " " + u; sel.append(op); });
+  sel.value = [...sel.options].some(op => op.value === String(keep)) ? String(keep) : "auto";
+  state.res = sel.value;
+}
+$("slabName").addEventListener("input", e => { const it = cur(); if (it) { it.slabName = e.target.value; it.label = ""; renderStripLabels(); schedulePreview(); } });
+function renderStripLabels() { const spans = document.querySelectorAll("#strip .thumb span"); state.items.forEach((it, i) => { if (spans[i] && !it.isSample) spans[i].textContent = it.slabName || it.name; }); }
+function onDim() {
+  const it = cur(); if (!it) return;
+  const a = parseLen($("dimA").value), b = parseLen($("dimB").value);
+  const ok = a > 0 && b > 0;
+  $("dimErr").hidden = ok;
+  $("exportBtn").disabled = !ok;
+  if (!ok) return;
+  it.a = a; it.b = b; state.lastDims = [a, b]; persist(); schedulePreview();
+}
+$("dimA").addEventListener("input", onDim);
+$("dimB").addEventListener("input", onDim);
+$("swapBtn").addEventListener("click", () => { const it = cur(); if (!it) return; it.swap = !it.swap; draw(); schedulePreview(); });
+document.querySelectorAll("[data-unit]").forEach(b => b.addEventListener("click", () => {
+  if (b.dataset.unit === state.unit) return;
+  const f = b.dataset.unit === "cm" ? 2.54 : 1 / 2.54;
+  state.items.forEach(it => { it.a = Math.round(it.a * f * 10) / 10; it.b = Math.round(it.b * f * 10) / 10; });
+  state.lastDims = state.lastDims.map(v => Math.round(v * f * 10) / 10);
+  state.unit = b.dataset.unit; state.res = "auto"; persist(); state.items.forEach(persistItem); syncFields(); schedulePreview();
+}));
+document.querySelectorAll("[data-fmt]").forEach(b => b.addEventListener("click", () => { state.fmt = b.dataset.fmt; persist(); syncFields(); }));
+function syncLabel() {
+  const L = state.label;
+  $("labelShow").checked = L.show !== false;
+  document.querySelectorAll("[data-corner]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.corner === L.corner)));
+  document.querySelectorAll("[data-color]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.color === L.color)));
+  document.querySelectorAll("[data-lsize]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lsize === L.size)));
+}
+$("labelShow").addEventListener("change", e => { state.label.show = e.target.checked; persist(); schedulePreview(); });
+const labelOf = it => state.label.show === false ? "" : (it.slabName || it.label || "").trim();
+[["corner", "corner"], ["color", "color"], ["lsize", "size"]].forEach(([attr, key]) => {
+  document.querySelectorAll("[data-" + attr + "]").forEach(b => b.addEventListener("click", () => {
+    state.label[key] = b.dataset[attr]; persist(); syncLabel(); schedulePreview();
+  }));
+});
+$("stamp").addEventListener("change", e => { state.stamp = e.target.checked; persist(); });
+$("resSel").addEventListener("change", e => { state.res = e.target.value; persist(); updateSpec(); });
+
+// ---------- preview + spec ----------
+let pvQueued = false;
+function schedulePreview() { persistItem(cur()); if (pvQueued) return; pvQueued = true; requestAnimationFrame(() => { pvQueued = false; renderPreview(); }); }
+function renderPreview() {
+  const it = cur();
+  if (!it) { prevCanvas.width = 300; prevCanvas.height = 150; pctx.clearRect(0, 0, 300, 150); $("dimTop").textContent = "–"; $("dimSide").textContent = "–"; updateSpec(); return; }
+  const pw0 = it.prevData.width, ph0 = it.prevData.height;
+  const cfg = outCfg(it, it.corners.map(([x, y]) => [x * pw0, y * ph0]));
+  const panelW = Math.max(160, $("preview").parentElement.clientWidth - 36);
+  const maxW = Math.min(panelW, 520), maxH = 300;
+  const s = Math.min(maxW / cfg.wu, maxH / cfg.hu);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = Math.max(1, Math.round(cfg.wu * s)), cssH = Math.max(1, Math.round(cfg.hu * s));
+  const ow = Math.round(cssW * dpr), oh = Math.round(cssH * dpr);
+  const H = solveH(rectPts(ow, oh), cfg.c);
+  prevCanvas.style.width = cssW + "px"; prevCanvas.style.height = cssH + "px";
+  prevCanvas.width = ow; prevCanvas.height = oh;
+  if (H) {
+    const out = pctx.createImageData(ow, oh);
+    warpPixels(it.prevData.data, pw0, ph0, H, out.data, ow, oh, 1, false, 0, oh);
+    if (!showOriginal) adjustPixels(out.data, it.adj);
+    pctx.putImageData(out, 0, 0);
+    drawLabel(pctx, ow, oh, it);
+  }
+  $("dimTop").textContent = fmtDim(cfg.wu, state.unit);
+  $("dimSide").textContent = fmtDim(cfg.hu, state.unit);
+  updateSpec();
+  renderTone();
+}
+function fullCfg(it) {
+  const f = Math.min(1, Math.sqrt(MAX_SRC / (it.natW * it.natH)));
+  const sw = Math.round(it.natW * f), sh = Math.round(it.natH * f);
+  return { sw, sh, cfg: outCfg(it, it.corners.map(([x, y]) => [x * sw, y * sh])) };
+}
+function updateSpec() {
+  const it = cur();
+  const u = state.unit === "in" ? "in" : "cm";
+  if (!it || !(it.a > 0 && it.b > 0)) { $("sPx").textContent = "–"; $("sScale").textContent = "–"; $("capNote").hidden = true; return; }
+  const { cfg } = fullCfg(it);
+  const sz = exportSize(cfg);
+  const auto = $("resAuto");
+  if (auto) auto.textContent = "Match the photo (" + Math.min(Math.max(1, Math.floor(cfg.native)), sz.capped && state.res === "auto" ? sz.ppu : Infinity) + " px/" + u + ")";
+  $("sPx").textContent = sz.ow.toLocaleString() + " × " + sz.oh.toLocaleString() + " px";
+  $("sScale").textContent = "1 px = " + trimNum(1 / sz.ppu) + " " + u;
+  $("capNote").hidden = !sz.capped;
+}
+
+// ---------- tone: auto-match, sliders, compare ----------
+const ADJ_KEYS = [["exposure", "Exposure"], ["contrast", "Contrast"], ["temp", "Warmth"], ["tint", "Tint"], ["highlights", "Highlights"], ["shadows", "Shadows"]];
+const MATCH_KEYS = ["exposure", "contrast", "temp", "tint"];
+function zeroAdj() { return { exposure: 0, contrast: 0, temp: 0, tint: 0, highlights: 0, shadows: 0 }; }
+function isIdentity(a) { return !a || ADJ_KEYS.every(([k]) => !Math.round(a[k] || 0)); }
+let showOriginal = false;
+
+// A small flattened copy of the slab itself (no yard or floor), cached per crop.
+function flatSmall(it) {
+  const a = it.a > 0 ? it.a : 2, b = it.b > 0 ? it.b : 1;
+  const key = JSON.stringify([it.corners, it.rot, it.swap, a, b]);
+  if (it._flat && it._flat.key === key) return it._flat.img;
+  const pw0 = it.prevData.width, ph0 = it.prevData.height;
+  const cfg = outCfg(Object.assign({}, it, { a, b }), it.corners.map(([x, y]) => [x * pw0, y * ph0]));
+  const sc = 240 / Math.max(cfg.wu, cfg.hu);
+  const ow = Math.max(2, Math.round(cfg.wu * sc)), oh = Math.max(2, Math.round(cfg.hu * sc));
+  const img = new ImageData(ow, oh);
+  const H = solveH(rectPts(ow, oh), cfg.c);
+  if (H) warpPixels(it.prevData.data, pw0, ph0, H, img.data, ow, oh, 2, false, 0, oh);
+  it._flat = { key, img };
+  return img;
+}
+// Luminance mean and spread, plus white balance from near-neutral stone pixels, after applying `adj`.
+function toneStats(img, adj) {
+  const w = img.width, h = img.height;
+  const x0 = Math.floor(w * 0.04), x1 = Math.ceil(w * 0.96), y0 = Math.floor(h * 0.04), y1 = Math.ceil(h * 0.96);
+  const px = new Uint8ClampedArray((x1 - x0) * (y1 - y0) * 4);
+  for (let y = y0, o = 0; y < y1; y++) { px.set(img.data.subarray((y * w + x0) * 4, (y * w + x1) * 4), o); o += (x1 - x0) * 4; }
+  adjustPixels(px, adj);
+  let sum = 0, sum2 = 0, n = 0, R = 0, G = 0, B = 0, nn = 0, Ra = 0, Ga = 0, Ba = 0;
+  const lin = v => v * v * (0.6 + 0.4 * v);   // cheap sRGB to linear
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    sum += y; sum2 += y * y; n++;
+    const lr = lin(r), lg = lin(g), lb = lin(b);
+    Ra += lr; Ga += lg; Ba += lb;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (y > 0.12 && mx < 0.97 && (mx - mn) / mx < 0.22) { R += lr; G += lg; B += lb; nn++; }
+  }
+  const mean = sum / n;
+  if (nn < n * 0.05) { R = Ra; G = Ga; B = Ba; }
+  return { mean, std: Math.sqrt(Math.max(1e-8, sum2 / n - mean * mean)), R: R + 1e-6, G: G + 1e-6, B: B + 1e-6 };
+}
+// Lighting + white-balance transfer: solve exposure, contrast, warmth and tint so this slab's
+// lighting looks like the reference's. Contrast is only partly matched and white balance is
+// clamped, so a white marble matched to a brown granite does not turn brown.
+function computeMatch(it, ref) {
+  const tgt = flatSmall(it);
+  const Rs = toneStats(flatSmall(ref), ref.adj);
+  const S0 = toneStats(tgt, zeroAdj());
+  const targetStd = S0.std * Math.sqrt(Rs.std / S0.std);
+  const a = zeroAdj();
+  const lin = v => Math.pow(Math.max(v, 1e-4), 2.2);
+  const clamp = (v, m) => Math.max(-m, Math.min(m, v));
+  const rb = s => s.R / s.B, gm = s => s.G / ((s.R + s.B) / 2);
+  for (let k = 0; k < 7; k++) {
+    const S = toneStats(tgt, a);
+    a.exposure = clamp(a.exposure + 0.9 * 50 * Math.log2(lin(Rs.mean) / lin(S.mean)), 100);
+    a.contrast = clamp(a.contrast + 0.9 * 100 * Math.log2(targetStd / S.std), 50);
+    a.temp = clamp(a.temp + 0.9 * Math.log2(rb(Rs) / rb(S)) / 0.01, 80);
+    a.tint = clamp(a.tint - 0.9 * Math.log2(gm(Rs) / gm(S)) / 0.005, 60);
+  }
+  MATCH_KEYS.forEach(k => { a[k] = Math.round(a[k]); });
+  return a;
+}
+function refFor(it) {
+  if (!it || state.refId === it.id) return null;
+  if (state.refId != null) {
+    const r = state.items.find(x => x.id === state.refId);
+    if (r) return { item: r, kind: "reference" };
+  }
+  const i = state.items.indexOf(it);
+  return i > 0 ? { item: state.items[i - 1], kind: "previous" } : null;
+}
+const itemName = it => it.slabName || it.label || it.name;
+
+function buildSliders() {
+  const box = $("sliders");
+  ADJ_KEYS.forEach(([k, label]) => {
+    const d = document.createElement("div"); d.className = "slider";
+    const l = document.createElement("label"); l.htmlFor = "adj-" + k; l.textContent = label;
+    const o = document.createElement("output"); o.id = "out-" + k; o.textContent = "0";
+    const inp = document.createElement("input"); inp.type = "range"; inp.id = "adj-" + k; inp.min = "-100"; inp.max = "100"; inp.step = "1"; inp.value = "0";
+    inp.addEventListener("input", () => { const it = cur(); if (!it) return; it.adj[k] = +inp.value; o.textContent = fmtAdj(+inp.value); schedulePreview(); });
+    l.addEventListener("dblclick", e => { e.preventDefault(); const it = cur(); if (!it) return; it.adj[k] = 0; schedulePreview(); });
+    d.append(l, o, inp);
+    box.append(d);
+  });
+}
+const fmtAdj = v => (v > 0 ? "+" : "") + Math.round(v);
+
+$("matchBtn").addEventListener("click", () => {
+  const it = cur(); const ref = refFor(it);
+  if (!it || !ref) return;
+  const M = computeMatch(it, ref.item);
+  if (it.matchFull) MATCH_KEYS.forEach(k => { it.adj[k] -= it.matchFull[k] * it.strength / 100; });
+  it.strength = 80;
+  MATCH_KEYS.forEach(k => { it.adj[k] = Math.max(-100, Math.min(100, it.adj[k] + M[k] * it.strength / 100)); });
+  it.matchFull = M; it.matchedTo = ref.item.id;
+  schedulePreview();
+  toast("Matched to " + itemName(ref.item) + ".");
+});
+$("strength").addEventListener("input", e => {
+  const it = cur(); if (!it || !it.matchFull) return;
+  const ns = +e.target.value, ds = (ns - it.strength) / 100;
+  MATCH_KEYS.forEach(k => { it.adj[k] = Math.max(-100, Math.min(100, it.adj[k] + it.matchFull[k] * ds)); });
+  it.strength = ns;
+  schedulePreview();
+});
+$("pinBtn").addEventListener("click", () => {
+  const it = cur(); if (!it) return;
+  state.refId = state.refId === it.id ? null : it.id;
+  persist(); renderStrip(); renderTone();
+});
+$("toneReset").addEventListener("click", () => {
+  const it = cur(); if (!it) return;
+  it.adj = zeroAdj(); it.matchFull = null; it.strength = 80; it.matchedTo = null;
+  schedulePreview();
+});
+function holdOriginal(on) { if (showOriginal === on) return; showOriginal = on; $("holdBtn").setAttribute("aria-pressed", String(on)); renderPreview(); }
+for (const el of [$("holdBtn"), prevCanvas]) {
+  el.addEventListener("pointerdown", e => { e.preventDefault(); holdOriginal(true); });
+  for (const t of ["pointerup", "pointerleave", "pointercancel"]) el.addEventListener(t, () => holdOriginal(false));
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+$("holdBtn").addEventListener("keydown", e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); holdOriginal(true); } });
+$("holdBtn").addEventListener("keyup", () => holdOriginal(false));
+
+function drawAdjusted(canvas, it, original) {
+  const img = flatSmall(it);
+  const copy = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height);
+  if (!original) adjustPixels(copy.data, it.adj);
+  canvas.width = img.width; canvas.height = img.height;
+  canvas.getContext("2d").putImageData(copy, 0, 0);
+}
+const batchCache = new Map();
+function renderTone() {
+  const it = cur();
+  const ids = ["matchBtn", "pinBtn", "toneReset", "holdBtn"];
+  ids.forEach(id => { $(id).disabled = !it; });
+  document.querySelectorAll("#sliders input").forEach(i => { i.disabled = !it; });
+  if (!it) { $("refInfo").textContent = "Add a slab photo to adjust its tone."; return; }
+  const ref = refFor(it);
+  const pinned = state.refId === it.id;
+  $("pinBtn").setAttribute("aria-pressed", String(pinned));
+  $("pinBtn").textContent = pinned ? "Reference ✓" : "Set as reference";
+  $("matchBtn").disabled = !ref;
+  $("matchBtn").textContent = ref && ref.kind === "reference" ? "Match reference" : "Match previous";
+  $("refInfo").textContent = pinned && !ref ? "This slab is the reference. Other slabs will match to it."
+    : ref ? "Matches to " + (ref.kind === "reference" ? "the pinned reference: " : "the previous slab: ") + itemName(ref.item) + "."
+    : "This is the first slab, so there's nothing before it to match. Pin a slab as the reference to match everything to it.";
+  ADJ_KEYS.forEach(([k]) => {
+    const v = Math.round(it.adj[k] || 0);
+    const inp = $("adj-" + k);
+    if (document.activeElement !== inp) inp.value = String(v);
+    $("out-" + k).textContent = fmtAdj(v);
+  });
+  $("strengthRow").hidden = !it.matchFull;
+  if (it.matchFull) {
+    if (document.activeElement !== $("strength")) $("strength").value = String(it.strength);
+    $("strengthOut").textContent = Math.round(it.strength) + "%";
+  }
+  // side by side
+  const refCanvas = $("cmpRef");
+  refCanvas.parentElement.hidden = !ref;
+  if (ref) { drawAdjusted(refCanvas, ref.item, false); $("cmpRefCap").textContent = (ref.kind === "reference" ? "Reference: " : "Previous: ") + itemName(ref.item); }
+  $("h-prev").textContent = showOriginal ? "Original" : "Preview";
+  // whole batch, with tone applied
+  const strip = $("batchStrip");
+  strip.hidden = state.items.length < 2;
+  if (state.items.length < 2) return;
+  const keep = new Set();
+  const frag = document.createDocumentFragment();
+  state.items.forEach((x, i) => {
+    const key = JSON.stringify([x._flat ? x._flat.key : "", x.adj, x.corners, x.rot, x.swap, x.a, x.b]);
+    let entry = batchCache.get(x.id);
+    if (!entry || entry.key !== key) {
+      const c = document.createElement("canvas");
+      drawAdjusted(c, x, false);
+      const btn = document.createElement("button"); btn.type = "button";
+      btn.setAttribute("aria-label", "Show " + itemName(x));
+      btn.append(c);
+      btn.addEventListener("click", () => selectItem(state.items.indexOf(x)));
+      entry = { key, btn };
+      batchCache.set(x.id, entry);
+    }
+    entry.btn.className = x === it ? "on" : "";
+    entry.btn.querySelector("b")?.remove();
+    if (state.refId === x.id) { const rb = document.createElement("b"); rb.textContent = "REF"; entry.btn.append(rb); }
+    keep.add(x.id);
+    frag.append(entry.btn);
+  });
+  for (const id of [...batchCache.keys()]) if (!keep.has(id)) batchCache.delete(id);
+  strip.textContent = "";
+  strip.append(frag);
+}
+buildSliders();
+
+// ---------- export ----------
+const WORKER_SRC = warpPixels.toString() + "\n" + adjustPixels.toString() + "\nself.onmessage = function (e) {\n  var d = e.data, src = new Uint8ClampedArray(d.src), out = new Uint8ClampedArray(d.ow * d.oh * 4);\n  var step = Math.max(1, Math.ceil(d.oh / 60));\n  for (var y = 0; y < d.oh; y += step) {\n    warpPixels(src, d.sw, d.sh, d.H, out, d.ow, d.oh, d.ss, false, y, Math.min(d.oh, y + step));\n    self.postMessage({ progress: Math.min(1, (y + step) / d.oh) });\n  }\n  if (d.adj) adjustPixels(out, d.adj);\n  self.postMessage({ done: true, out: out.buffer }, [out.buffer]);\n};";
+function runWarp(srcData, H, ow, oh, ss, onProgress, adj) {
+  return new Promise((resolve, reject) => {
+    let worker = null;
+    try { worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: "text/javascript" }))); } catch (e) { worker = null; }
+    if (worker) {
+      worker.onmessage = e => {
+        if (e.data.progress != null) onProgress(e.data.progress);
+        if (e.data.done) { worker.terminate(); resolve(new Uint8ClampedArray(e.data.out)); }
+      };
+      worker.onerror = () => { worker.terminate(); mainThread(); };
+      const buf = srcData.data.buffer;
+      worker.postMessage({ src: buf, sw: srcData.width, sh: srcData.height, H, ow, oh, ss, adj: adj || null }, [buf]);
+      return;
+    }
+    mainThread();
+    function mainThread() {
+      const out = new Uint8ClampedArray(ow * oh * 4);
+      const step = Math.max(1, Math.ceil(oh / 60));
+      let y = 0;
+      (function chunk() {
+        try {
+          warpPixels(srcData.data, srcData.width, srcData.height, H, out, ow, oh, ss, false, y, Math.min(oh, y + step));
+        } catch (e) { reject(e); return; }
+        y += step; onProgress(Math.min(1, y / oh));
+        if (y < oh) setTimeout(chunk, 0); else { if (adj) adjustPixels(out, adj); resolve(out); }
+      })();
+    }
+  });
+}
+function crcTable() { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; }
+const CRC = crcTable();
+function crc32(bytes) { let c = 0xffffffff; for (let i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+async function tagDensity(blob, fmt, ppu, unit) {
+  const buf = new Uint8Array(await blob.arrayBuffer());
+  if (fmt === "jpg") {
+    const units = unit === "in" ? 1 : 2, d = Math.min(65535, Math.round(ppu));
+    if (buf[0] !== 0xff || buf[1] !== 0xd8) return blob;
+    if (buf[2] === 0xff && buf[3] === 0xe0 && buf[6] === 0x4a && buf[7] === 0x46 && buf[8] === 0x49 && buf[9] === 0x46 && buf[10] === 0) {
+      buf[13] = units; buf[14] = d >> 8; buf[15] = d & 255; buf[16] = d >> 8; buf[17] = d & 255;
+      return new Blob([buf], { type: "image/jpeg" });
+    }
+    const app0 = new Uint8Array([0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, units, d >> 8, d & 255, d >> 8, d & 255, 0, 0]);
+    return new Blob([buf.subarray(0, 2), app0, buf.subarray(2)], { type: "image/jpeg" });
+  }
+  // PNG: insert a pHYs chunk right after IHDR (pixels per metre)
+  const ppm = Math.round(unit === "in" ? ppu / 0.0254 : ppu * 100);
+  const chunk = new Uint8Array(21);
+  const dv = new DataView(chunk.buffer);
+  dv.setUint32(0, 9);
+  chunk.set([0x70, 0x48, 0x59, 0x73], 4);
+  dv.setUint32(8, ppm); dv.setUint32(12, ppm); chunk[16] = 1;
+  dv.setUint32(17, crc32(chunk.subarray(4, 17)));
+  return new Blob([buf.subarray(0, 33), chunk, buf.subarray(33)], { type: "image/png" });
+}
+function fileName(it, cfg) {
+  const base = (it.slabName || it.name.replace(/\.[^.]+$/, "") || "slab").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "slab";
+  return base + "_" + trimNum(cfg.wu) + "x" + trimNum(cfg.hu) + state.unit + "." + state.fmt;
+}
+function drawStamp(x, ow, oh, it, cfg) {
+  const fs = Math.max(14, Math.round(Math.min(ow, oh) * 0.045));
+  const text = trimNum(cfg.wu) + " × " + trimNum(cfg.hu) + " " + state.unit + (it.slabName && !labelOf(it) ? "  ·  " + it.slabName : "");
+  x.font = "600 " + fs + "px Archivo, Helvetica, Arial, sans-serif";
+  const tw = x.measureText(text).width;
+  const padX = fs * 0.6, padY = fs * 0.4, m = fs * 0.6;
+  // keep clear of a label in the bottom-left corner
+  const left = labelOf(it) && state.label.corner === "bl" ? ow - m - tw - padX * 2 : m;
+  x.fillStyle = "rgba(20,23,22,0.72)";
+  x.fillRect(left, oh - m - fs - padY * 2, tw + padX * 2, fs + padY * 2);
+  x.fillStyle = "#ffffff"; x.textBaseline = "middle";
+  x.fillText(text, left + padX, oh - m - padY - fs / 2);
+}
+const LABEL_SIZES = { s: 0.05, m: 0.08, l: 0.13 };
+function drawLabel(x, w, h, it) {
+  const text = labelOf(it);
+  if (!text) return;
+  const L = state.label;
+  const fs = Math.max(10, Math.round(Math.min(w, h) * (LABEL_SIZES[L.size] || 0.08)));
+  x.save();
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  x.font = "800 " + fs + "px Archivo, 'Helvetica Neue', Arial, sans-serif";
+  x.textBaseline = "alphabetic"; x.textAlign = "left";
+  const m = Math.round(fs * 0.45);
+  const tw = x.measureText(text).width;
+  const capH = fs * 0.72;
+  const right = L.corner === "tr" || L.corner === "br", bottom = L.corner === "bl" || L.corner === "br";
+  const tx = right ? w - m - tw : m;
+  const ty = bottom ? h - m : m + capH;
+  let color = L.color;
+  if (color === "auto") {
+    let lum = 0.5;
+    try {
+      const rx = Math.max(0, Math.floor(tx)), ry = Math.max(0, Math.floor(ty - capH));
+      const rw = Math.max(1, Math.min(w - rx, Math.ceil(tw))), rh = Math.max(1, Math.min(h - ry, Math.ceil(capH)));
+      const d = x.getImageData(rx, ry, rw, rh).data;
+      const step = Math.max(1, Math.floor(d.length / 4 / 4000)) * 4;
+      let s = 0, n = 0;
+      for (let i = 0; i < d.length; i += step) { s += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+      lum = s / n / 255;
+    } catch (e) {}
+    color = lum > 0.5 ? "#111111" : "#ffffff";
+  }
+  x.fillStyle = color;
+  x.fillText(text, tx, ty);
+  x.restore();
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => schedulePreview());
+function setProgress(p) { $("barFill").style.width = Math.round(p * 100) + "%"; }
+const downloadsP = (window.claude && typeof window.claude.use === "function") ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
+
+// Render one slab to a finished image file.
+async function renderSlab(it, onProgress) {
+  let outCanvas = null;
+  try {
+    const { img, url } = await loadImg(it.blob);
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const f = Math.min(1, Math.sqrt(MAX_SRC / (nw * nh)));
+    const srcCanvas = document.createElement("canvas");
+    srcCanvas.width = Math.round(nw * f); srcCanvas.height = Math.round(nh * f);
+    const sx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    sx.imageSmoothingQuality = "high";
+    sx.drawImage(img, 0, 0, srcCanvas.width, srcCanvas.height);
+    URL.revokeObjectURL(url);
+    const srcData = sx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    srcCanvas.width = 0; srcCanvas.height = 0;
+    const cfg = outCfg(it, it.corners.map(([x, y]) => [x * sw, y * sh]));
+    const sz = exportSize(cfg);
+    const H = solveH(rectPts(sz.ow, sz.oh), cfg.c);
+    if (!H) throw new Error("The corners are in a straight line. Spread them out over the slab.");
+    const ratio = cfg.native / sz.ppu;
+    const ss = ratio >= 2.5 ? 3 : ratio >= 1.4 ? 2 : 1;
+    const out = await runWarp(srcData, H, sz.ow, sz.oh, ss, onProgress, isIdentity(it.adj) ? null : it.adj);
+    outCanvas = document.createElement("canvas");
+    outCanvas.width = sz.ow; outCanvas.height = sz.oh;
+    const ox = outCanvas.getContext("2d");
+    ox.putImageData(new ImageData(out, sz.ow, sz.oh), 0, 0);
+    drawLabel(ox, sz.ow, sz.oh, it);
+    if (state.stamp) drawStamp(ox, sz.ow, sz.oh, it, cfg);
+    let blob = await new Promise(r => outCanvas.toBlob(r, state.fmt === "png" ? "image/png" : "image/jpeg", 0.93));
+    if (!blob) throw new Error("This device ran out of memory. Pick a lower resolution and try again.");
+    blob = await tagDensity(blob, state.fmt, sz.ppu, state.unit);
+    return { name: fileName(it, cfg), blob, info: sz.ow + " × " + sz.oh + " px at " + sz.ppu + " px/" + state.unit };
+  } finally {
+    if (outCanvas) { outCanvas.width = 0; outCanvas.height = 0; }
+  }
+}
+const errMsg = e => (e && e.message && e.message !== "decode" ? e.message : "Export failed. Try a lower resolution.");
+
+// Offer a file to the viewer. Resolves "saved", "declined" or "unavailable".
+// Outside claude.ai on a phone, the iPhone/Android share menu can take every image at once ("Save N Images").
+const IN_ARTIFACT = !!window.claude;
+const SHARE_MODE = (() => {
+  if (IN_ARTIFACT || !navigator.share || !navigator.canShare) return false;
+  if (!(window.matchMedia && matchMedia("(pointer: coarse)").matches)) return false;
+  try { return navigator.canShare({ files: [new File([new Uint8Array(4)], "t.jpg", { type: "image/jpeg" })] }); } catch (e) { return false; }
+})();
+let pendingShare = null;
+async function shareFiles(files) {
+  const fl = files.map(f => new File([f.blob], f.name, { type: f.blob.type || (/\.png$/i.test(f.name) ? "image/png" : "image/jpeg") }));
+  try { if (!navigator.canShare({ files: fl })) return "unsupported"; } catch (e) { return "unsupported"; }
+  try { await navigator.share({ files: fl }); return "shared"; }
+  catch (e) {
+    if (e && e.name === "AbortError") return "declined";
+    if (e && e.name === "NotAllowedError") return "needtap";
+    return "unsupported";
+  }
+}
+// Phones sometimes refuse to open the share menu after a long wait; then one more tap opens it.
+async function deliverToPhotos(files) {
+  const res = await shareFiles(files);
+  if (res === "needtap") {
+    pendingShare = files;
+    const b = $("shareNowBtn");
+    b.textContent = files.length > 1 ? "Save " + files.length + " images to Photos" : "Save to Photos";
+    b.hidden = false;
+    b.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  return res;
+}
+$("shareNowBtn").addEventListener("click", async () => {
+  if (!pendingShare) return;
+  const files = pendingShare;
+  const res = await shareFiles(files);
+  if (res === "shared" || res === "declined") { pendingShare = null; $("shareNowBtn").hidden = true; }
+  toast(res === "shared" ? "Done. Look for them in Photos." : res === "declined" ? "Cancelled. The images are still under Saved images." : "Couldn't open the share menu. Press and hold the images under Saved images instead.");
+});
+function shareToast(res, n) {
+  toast(res === "shared" ? (n > 1 ? n + " images sent. Look for them in Photos." : "Sent. Look for it in Photos.")
+    : res === "declined" ? "Cancelled. The images are still under Saved images."
+    : res === "needtap" ? "Tap the yellow button to open the save menu."
+    : "Couldn't open the share menu. Press and hold the images under Saved images instead.");
+}
+
+async function offerSave(name, blob) {
+  const dl = await downloadsP;
+  if (!dl) {
+    if (!IN_ARTIFACT) {
+      try {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a"); a.href = url; a.download = name;
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return "saved";
+      } catch (e) {}
+    }
+    return "unavailable";
+  }
+  for (let tries = 0; tries < 5; tries++) {
+    try { await dl.save({ filename: name, data: blob }); return "saved"; }
+    catch (e) {
+      const code = e && e.code;
+      if (code === "declined") return "declined";
+      if (code === "rate_limited") { await new Promise(r => setTimeout(r, 1500)); continue; }
+      return "unavailable";
+    }
+  }
+  return "declined";
+}
+
+let busy = false, batching = false, stopBatch = false;
+const realItems = () => { const r = state.items.filter(x => !x.isSample); return r.length ? r : state.items; };
+function updateSaveButtons() {
+  const it = cur();
+  const one = $("exportBtn"), all = $("exportAllBtn");
+  one.disabled = busy || !it || !(it.a > 0 && it.b > 0);
+  if (!busy) one.textContent = "Save";
+  const n = realItems().length;
+  const obo = $("oneByOneBtn");
+  obo.hidden = n < 2 || SHARE_MODE;
+  if (batching) { return; }
+  all.hidden = n < 2;
+  all.disabled = busy; obo.disabled = busy;
+  all.textContent = "Save all " + n;
+  obo.textContent = "Save one at a time";
+}
+
+$("exportBtn").addEventListener("click", async () => {
+  const it = cur(); if (!it || busy || !(it.a > 0 && it.b > 0)) return;
+  busy = true; updateSaveButtons();
+  $("exportBtn").textContent = "Flattening…";
+  $("bar").hidden = false; setProgress(0);
+  try {
+    const r = await renderSlab(it, setProgress);
+    addSaved(r);
+    $("exportBtn").textContent = "Saving…";
+    if (SHARE_MODE) { shareToast(await deliverToPhotos([r]), 1); return; }
+    const res = await offerSave(r.name, r.blob);
+    toast(res === "saved" ? "Saved " + r.name + " (" + r.info + ")"
+      : res === "declined" ? "Save cancelled. The image is still under Saved images."
+      : "Your image is ready under Saved images.");
+  } catch (e) { toast(errMsg(e)); }
+  finally { busy = false; $("bar").hidden = true; updateSaveButtons(); }
+});
+
+$("oneByOneBtn").addEventListener("click", async () => {
+  if (batching) { stopBatch = true; $("oneByOneBtn").textContent = "Stopping after this one…"; return; }
+  if (busy) return;
+  const list = realItems().slice();
+  if (!list.length) return;
+  busy = true; batching = true; stopBatch = false; updateSaveButtons();
+  $("exportAllBtn").disabled = true;
+  $("oneByOneBtn").disabled = false;
+  $("oneByOneBtn").textContent = "Stop after this one";
+  const status = $("batchStatus"); status.hidden = false;
+  $("bar").hidden = false;
+  let saved = 0, declined = 0, ready = 0, done = 0;
+  const failed = [];
+  for (let i = 0; i < list.length && !stopBatch; i++) {
+    const it = list[i];
+    const label = it.slabName || it.label || it.name;
+    const head = "Slab " + (i + 1) + " of " + list.length + ": ";
+    if (!(it.a > 0 && it.b > 0)) { failed.push(label + " (no size)"); continue; }
+    status.textContent = head + "flattening " + label + "…";
+    setProgress(0);
+    try {
+      const r = await renderSlab(it, setProgress);
+      addSaved(r);
+      status.textContent = head + "confirm the save for " + r.name;
+      const res = await offerSave(r.name, r.blob);
+      if (res === "saved") saved++; else if (res === "declined") declined++; else ready++;
+      done++;
+    } catch (e) { failed.push(label); }
+  }
+  const parts = [];
+  if (saved) parts.push(saved + " saved");
+  if (ready) parts.push(ready + " ready under Saved images");
+  if (declined) parts.push(declined + " cancelled (still under Saved images)");
+  if (failed.length) parts.push("couldn't make: " + failed.join(", "));
+  if (stopBatch && done + failed.length < list.length) parts.push("stopped before the rest");
+  status.textContent = (parts.join(" · ") || "Nothing saved") + ".";
+  busy = false; batching = false; stopBatch = false;
+  $("bar").hidden = true; updateSaveButtons();
+});
+
+// Minimal ZIP writer (stored, no compression: JPEG and PNG are already compressed).
+async function makeZip(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const d = new Date();
+  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const used = new Set();
+  for (const f of files) {
+    let name = f.name, k = 2;
+    while (used.has(name.toLowerCase())) name = f.name.replace(/(\.[^.]+)$/, "-" + (k++) + "$1");
+    used.add(name.toLowerCase());
+    const nameB = enc.encode(name);
+    const data = new Uint8Array(await f.blob.arrayBuffer());
+    const crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+    ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, nameB.length, true);
+    ch.setUint32(42, offset, true);
+    parts.push(lh.buffer, nameB, data);
+    central.push(ch.buffer, nameB);
+    offset += 30 + nameB.length + data.length;
+  }
+  const cdSize = central.reduce((s, b) => s + (b.byteLength || b.length), 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: "application/zip" });
+}
+
+$("exportAllBtn").addEventListener("click", async () => {
+  if (busy) return;
+  const list = realItems().slice();
+  if (!list.length) return;
+  busy = true; batching = true; updateSaveButtons();
+  $("exportAllBtn").disabled = true; $("oneByOneBtn").disabled = true;
+  const status = $("batchStatus"); status.hidden = false;
+  $("bar").hidden = false;
+  const files = [], failed = [];
+  for (let i = 0; i < list.length; i++) {
+    const it = list[i];
+    const label = it.slabName || it.label || it.name;
+    if (!(it.a > 0 && it.b > 0)) { failed.push(label + " (no size)"); continue; }
+    status.textContent = "Flattening slab " + (i + 1) + " of " + list.length + ": " + label + "…";
+    setProgress(0);
+    try {
+      const r = await renderSlab(it, setProgress);
+      const num = String(i + 1).padStart(String(list.length).length, "0");
+      r.name = num + "_" + r.name;   // keeps them in the order you added them
+      addSaved(r);
+      files.push(r);
+    } catch (e) { failed.push(label); }
+  }
+  let msg = "";
+  if (files.length && SHARE_MODE) {
+    status.textContent = "Choose Save Images in the menu to put all " + files.length + " in Photos.";
+    const res = await deliverToPhotos(files);
+    msg = res === "shared" ? files.length + " images sent. Look for them in Photos"
+      : res === "declined" ? "Cancelled. The images are still under Saved images"
+      : res === "needtap" ? "Ready. Tap the yellow button to save " + files.length + " images to Photos"
+      : "Couldn't open the share menu. Press and hold the images under Saved images instead";
+  } else if (files.length) {
+    status.textContent = "Packing " + files.length + " images into one ZIP…";
+    try {
+      const zip = await makeZip(files);
+      const day = new Date().toISOString().slice(0, 10);
+      const zipName = "Slabs_" + day + "_" + files.length + "-slabs.zip";
+      status.textContent = "Confirm the save for " + zipName;
+      const res = await offerSave(zipName, zip);
+      if (res === "saved") msg = "Saved " + files.length + " slabs in " + zipName;
+      else if (res === "declined") msg = "Save cancelled. The images are still under Saved images";
+      else {
+        const url = URL.createObjectURL(zip); savedUrls.push(url);
+        status.textContent = "";
+        const a = document.createElement("a"); a.href = url; a.download = zipName; a.textContent = "Download " + zipName;
+        status.append(a);
+        msg = "";
+      }
+    } catch (e) { msg = "Couldn't build the ZIP. The images are under Saved images"; }
+  } else msg = "Nothing to save";
+  if (failed.length) msg += (msg ? " · " : "") + "couldn't make: " + failed.join(", ");
+  if (msg) status.textContent = msg + ".";
+  busy = false; batching = false;
+  $("bar").hidden = true; updateSaveButtons();
+});
+
+// Saved images: kept on the page so each can be pressed and held to save to Photos.
+const savedUrls = [];
+function addSaved(r) {
+  const url = URL.createObjectURL(r.blob);
+  savedUrls.push(url);
+  const fig = document.createElement("figure");
+  const img = document.createElement("img"); img.src = url; img.alt = r.name; img.loading = "lazy";
+  const cap = document.createElement("figcaption");
+  const a = document.createElement("a"); a.href = url; a.download = r.name; a.textContent = r.name;
+  const info = document.createElement("span"); info.textContent = r.info;
+  cap.append(a, info);
+  fig.append(img, cap);
+  const list = $("savedList");
+  list.append(fig);
+  while (list.children.length > 30) { list.firstElementChild.remove(); URL.revokeObjectURL(savedUrls.shift()); }
+  $("savedCard").hidden = false;
+}
+$("clearSaved").addEventListener("click", () => {
+  $("savedList").textContent = "";
+  savedUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+  $("savedCard").hidden = true;
+});
+
+// ---------- input: picker, drop, paste ----------
+$("fileIn").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+const stage = $("stage");
+["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); stage.classList.add("drag"); } }));
+["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { if (t === "dragleave" && e.relatedTarget) return; stage.classList.remove("drag"); }));
+document.addEventListener("drop", e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } });
+document.addEventListener("paste", e => {
+  const files = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file").map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) { e.preventDefault(); addFiles(files); }
+});
+
+// ---------- fixed scale + no stray highlighting ----------
+const isTextBox = el => !!(el && el.closest && el.closest('input[type="text"], textarea'));
+for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener("selectstart", e => { if (!isTextBox(e.target)) e.preventDefault(); });
+document.addEventListener("dblclick", e => { if (!isTextBox(e.target)) e.preventDefault(); }, { passive: false });
+
+// ---------- misc ----------
+let toastT = null;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
+let rzT = null;
+new ResizeObserver(() => { clearTimeout(rzT); rzT = setTimeout(() => { layoutEditor(); schedulePreview(); }, 60); }).observe(stage);
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => draw());
+
+(async function start() {
+  syncFields(); renderStrip(); layoutEditor(); renderPreview();
+  let restored = 0;
+  try { restored = await restoreItems(); } catch (e) {}
+  if (restored) {
+    selectItem(0);
+    toast("Picked up where you left off: " + restored + " slab" + (restored > 1 ? "s" : "") + ".");
+    return;
+  }
+  selectItem(-1);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+</script>
+</body>
+</html>
