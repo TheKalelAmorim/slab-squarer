@@ -1,0 +1,1699 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b201e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fab Gantt">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root { color-scheme: light; box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+</style>
+<title>Fab Gantt</title>
+<script>window.FAB_HOSTED = true;</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: toolbar on top, then one scroll box: sticky job column on the left, day timeline on the right.
+   Same shop palette and type as Slab Squarer so the tools can merge later. */
+:root {
+  --bg: #e9ecea;
+  --surface: #ffffff;
+  --surface-2: #f4f6f5;
+  --ink: #1b201e;
+  --muted: #5a645f;
+  --line: #d2d8d4;
+  --line-soft: #e4e8e5;
+  --accent: #f2b300;
+  --accent-ink: #1b201e;
+  --accent-soft: #fff4cc;
+  --danger: #b4321f;
+  --sunday: rgba(27, 32, 30, 0.045);
+  --c-est: #6b7a8f;
+  --c-meas: #2f8a80;
+  --c-cut: #c9612a;
+  --c-fab: #e2a800;
+  --c-inst: #3a8a4c;
+  --c-pick: #7556b0;
+  --c-inv: #4a5563;
+  --on-bar: #ffffff;
+  --on-fab: #1b201e;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "IBM Plex Sans", -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --left-w: 108px;
+  --row-h: 46px;
+  --bar-h: 28px;
+}
+@media (min-width: 760px) { :root { --left-w: 250px; --row-h: 64px; --bar-h: 32px; } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141716; --surface: #1d2220; --surface-2: #232927; --ink: #e6eae8; --muted: #9aa49f; --line: #303734; --line-soft: #262c2a;
+    --accent: #f5c02e; --accent-ink: #141716; --accent-soft: #3a3214; --danger: #ef7a66; --sunday: rgba(255, 255, 255, 0.035);
+    --c-est: #8496ad; --c-meas: #3fa597; --c-cut: #e0773f; --c-fab: #f0bb2a; --c-inst: #4fa463; --c-pick: #9479cf; --c-inv: #6b7787;
+    --on-bar: #0f1211; --on-fab: #141716;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141716; --surface: #1d2220; --surface-2: #232927; --ink: #e6eae8; --muted: #9aa49f; --line: #303734; --line-soft: #262c2a;
+  --accent: #f5c02e; --accent-ink: #141716; --accent-soft: #3a3214; --danger: #ef7a66; --sunday: rgba(255, 255, 255, 0.035);
+  --c-est: #8496ad; --c-meas: #3fa597; --c-cut: #e0773f; --c-fab: #f0bb2a; --c-inst: #4fa463; --c-pick: #9479cf; --c-inv: #6b7787;
+  --on-bar: #0f1211; --on-fab: #141716;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.4;
+  display: flex; flex-direction: column; gap: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 12px 14px;
+  overflow: hidden;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, select { font-size: 16px !important; }
+input[type="text"], input[type="number"], textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- toolbar ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; transition: margin-top 0.22s ease, opacity 0.18s ease; }
+body.tuck .top { margin-top: calc(-1 * var(--top-h, 60px)); opacity: 0; pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand svg { flex: none; }
+.brand h1 { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; letter-spacing: -0.01em; margin: 0; white-space: nowrap; }
+.brand-t { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.sync { font-size: 0.72rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.sync[data-state="error"], .sync[data-state="offline"] { color: var(--danger); }
+.top-actions { display: flex; gap: 8px; align-items: center; position: relative; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 0.92rem; white-space: nowrap;
+}
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--danger); }
+.btn.danger.armed { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.btn.icon { width: 40px; padding: 0; }
+.menu {
+  position: absolute; right: 0; top: 46px; z-index: 40; min-width: 190px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18); display: flex; flex-direction: column;
+}
+.menu button { text-align: left; background: none; border: 0; padding: 10px 12px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+.menu button:hover { background: var(--surface-2); }
+.menu button.danger { color: var(--danger); }
+.menu button.danger.armed { background: var(--danger); color: var(--surface); }
+
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; flex: none; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: none; padding: 6px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 0.88rem; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 1 100%; padding-bottom: 2px; }
+.pills::-webkit-scrollbar { display: none; }
+@media (min-width: 760px) { .pills { flex: 1 1 auto; } }
+.pill-btn {
+  flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  font-size: 0.86rem; font-weight: 500; display: inline-flex; gap: 6px; align-items: center;
+}
+.pill-btn .n { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+.pill-btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pill-btn[aria-pressed="true"] .n { color: var(--bg); opacity: 0.7; }
+
+/* ---------- dropdown chips ---------- */
+.dd { position: relative; }
+.chip-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px 0 12px; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 600; font-size: 0.88rem; white-space: nowrap;
+}
+.chip-btn .n { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+.chip-btn svg { color: var(--muted); }
+.chip-btn[aria-expanded="true"] { border-color: var(--ink); }
+.chip-btn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.chip-btn.on .n, .chip-btn.on svg { color: var(--bg); opacity: 0.75; }
+.spacer { flex: 1; }
+.pop {
+  position: absolute; left: 0; top: 42px; z-index: 40; min-width: 220px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 12px; padding: 6px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+}
+.pop .seg, .pop .pills { display: flex; flex-direction: column; gap: 2px; background: none; border: 0; padding: 0; overflow: visible; flex: none; }
+.pop .seg button, .pop .pill-btn {
+  display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; border: 0; border-radius: 8px;
+  padding: 10px 12px; background: none; color: var(--ink); font-size: 0.95rem; font-weight: 500;
+}
+.pop .seg button[aria-pressed="true"], .pop .pill-btn[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); font-weight: 600; }
+.pop .pill-btn[aria-pressed="true"] .n { color: var(--muted); opacity: 1; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; background: var(--pc); flex: none; }
+.sdot.risk-on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--danger); }
+@media (max-width: 759px) {
+  .job-meta { display: none; }
+  .left { padding: 4px 8px; }
+  .job-name { font-size: 0.8rem; white-space: normal; align-items: flex-start; line-height: 1.2; }
+  .job-name span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+  .job-name .sdot { margin-top: 4px; }
+  .row.head .left { padding: 0 8px 8px; }
+}
+
+/* ---------- gantt ---------- */
+.gantt {
+  flex: 1; min-height: 0; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; position: relative;
+}
+.grid { position: relative; }
+.row { display: flex; height: var(--row-h); border-bottom: 1px solid var(--line-soft); }
+.row.head { height: 52px; position: sticky; top: 0; z-index: 6; border-bottom: 1px solid var(--line); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); }
+.row.head .track { background: var(--surface); }
+.left {
+  position: sticky; left: 0; z-index: 4; width: var(--left-w); flex: none; background: var(--surface);
+  border-right: 1px solid var(--line); padding: 6px 10px; display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  text-align: left; border-top: 0; border-left: 0; border-bottom: 0; cursor: pointer; min-width: 0;
+}
+.row.head .left { z-index: 7; cursor: default; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; flex-direction: row; align-items: flex-end; justify-content: space-between; padding-bottom: 8px; }
+.row.head .left .n { font-family: var(--font-mono); text-transform: none; letter-spacing: 0; }
+.job-sub { display: none; font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 760px) { .job-sub { display: block; } }
+.bar { top: calc((var(--row-h) - var(--bar-h)) / 2) !important; }
+.job-name { font-weight: 600; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.job-name span { overflow: hidden; text-overflow: ellipsis; }
+.job-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sqft { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.stage-pill {
+  font-size: 0.68rem; font-weight: 600; padding: 1px 7px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--pc) 18%, transparent); color: var(--ink); border: 1px solid color-mix(in srgb, var(--pc) 55%, transparent);
+}
+.risk { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 20%, transparent); }
+.row.done-job .left .job-name, .row.done-job .left .job-meta { opacity: 0.5; }
+
+.track { position: relative; flex: none; height: 100%; }
+.days { display: flex; height: 100%; }
+.day { flex: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 5px; line-height: 1.25; font-size: 0.72rem; color: var(--muted); position: relative; border-left: 1px solid var(--line-soft); }
+.day .mo { position: absolute; top: 3px; left: 4px; z-index: 1; font-weight: 600; color: var(--ink); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+.day .wd { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.day .dn { font-family: var(--font-mono); font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+.day.sun { background: var(--sunday); }
+.day.sun .dn { color: var(--muted); }
+.day.today .dn { background: var(--accent); color: var(--accent-ink); border-radius: 5px; padding: 0 4px; }
+.cols { position: absolute; top: 52px; bottom: 0; pointer-events: none; z-index: 0; }
+.cols .sunstripe { position: absolute; top: 0; bottom: 0; background: var(--sunday); }
+.cols .gl { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line-soft); }
+.cols .todayline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 2; }
+.row:not(.head) .track { z-index: 1; }
+
+.bar {
+  position: absolute; top: 11px; height: var(--bar-h); border-radius: 7px; border: 0; padding: 0 7px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; white-space: nowrap; font-size: 0.72rem; font-weight: 600;
+  background: var(--bc); color: var(--on-bar);
+}
+.bar.fab { color: var(--on-fab); }
+.bar.wait {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--muted) 22%, transparent) 0 5px, transparent 5px 10px);
+  border: 1.5px dashed color-mix(in srgb, var(--muted) 70%, transparent); color: var(--muted); font-weight: 500;
+}
+.bar.done { opacity: 0.42; }
+.bar .lbl { overflow: hidden; text-overflow: ellipsis; }
+.bar:hover { filter: brightness(1.06); }
+.bar.flash { outline: 2px solid var(--ink); outline-offset: 1px; }
+.bar { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; }
+.bar .lbl { min-width: 0; max-width: 100%; pointer-events: none; }
+.bar.editing {
+  overflow: visible; z-index: 5; filter: none; touch-action: none; cursor: grab;
+  outline: 2px solid var(--ink); outline-offset: 2px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+.bar.editing.dragging { cursor: grabbing; opacity: 0.92; }
+.hdl {
+  position: absolute; top: -8px; bottom: -8px; width: 40px; display: flex; align-items: center; cursor: ew-resize; touch-action: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.hdl.l { left: -30px; justify-content: flex-end; padding-right: 5px; }
+.hdl.r { right: -30px; justify-content: flex-start; padding-left: 5px; }
+.bar.narrow .hdl.l { left: -36px; padding-right: 0; }
+.bar.narrow .hdl.r { right: -36px; padding-left: 0; }
+.hdl::after { content: ""; width: 6px; height: 22px; border-radius: 4px; background: var(--surface); border: 2px solid var(--ink); }
+.edge { display: none; position: absolute; top: 0; bottom: 0; width: min(8px, 25%); cursor: ew-resize; z-index: 1; }
+.edge.l { left: 0; } .edge.r { right: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .bar { cursor: grab; }
+  .bar .edge { display: block; }
+  .bar.editing .edge { display: none; }
+  .dragging-mouse, .dragging-mouse * { cursor: grabbing !important; }
+  .dragging-mouse.resize, .dragging-mouse.resize * { cursor: ew-resize !important; }
+}
+.dragtip {
+  position: fixed; z-index: 40; transform: translateX(-50%); pointer-events: none; white-space: nowrap;
+  background: var(--ink); color: var(--bg); font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600;
+  padding: 4px 9px; border-radius: 7px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.target { position: absolute; bottom: 3px; width: 9px; height: 9px; transform: rotate(45deg); border: 2px solid var(--ink); background: var(--surface); margin-left: -4.5px; z-index: 2; pointer-events: none; }
+.target.late { border-color: var(--danger); background: var(--danger); }
+
+.empty { padding: 40px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.empty strong { color: var(--ink); font-family: var(--font-display); font-size: 1.1rem; }
+
+/* ---------- sheet ---------- */
+.scrim { position: fixed; inset: 0; background: rgba(10, 12, 11, 0.42); z-index: 50; }
+.sheet {
+  position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; max-height: 90dvh; background: var(--surface); border-radius: 18px 18px 0 0;
+  display: flex; flex-direction: column; box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.25);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 900px) {
+  .sheet { left: auto; top: 0; width: 440px; max-height: none; border-radius: 0; padding-top: env(safe-area-inset-top, 0px); box-shadow: -10px 0 40px rgba(0, 0, 0, 0.2); }
+}
+.sheet-head {
+  display: flex; align-items: center; gap: 10px; padding: 12px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--line); flex: none;
+}
+.sheet-head::before { content: ""; position: absolute; top: 6px; left: 50%; width: 38px; height: 4px; border-radius: 4px; background: var(--line); transform: translateX(-50%); }
+@media (min-width: 900px) { .sheet-head::before { display: none; } }
+.sheet-head h2 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.12rem; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-body { overflow-y: auto; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 18px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 16px; overscroll-behavior: contain; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.f.full { grid-column: 1 / -1; }
+.f label, .sec-title { font-size: 0.74rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.f label .req { color: var(--danger); }
+.f input, .f select, .f textarea, .barrow input[type="date"] {
+  width: 100%; min-height: 42px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 9px; padding: 8px 10px; min-width: 0;
+}
+.f textarea { min-height: 64px; resize: vertical; }
+.f input:invalid.touched { border-color: var(--danger); }
+.err { color: var(--danger); font-size: 0.85rem; }
+.toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+.tog { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px 7px 9px; cursor: pointer; font-size: 0.9rem; background: var(--surface-2); }
+.tog input { width: 18px; height: 18px; accent-color: var(--ink); margin: 0; }
+.sec-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bars-list { display: flex; flex-direction: column; gap: 8px; }
+.barrow { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr auto; gap: 6px 8px; align-items: center; background: var(--surface); }
+.barrow.flash { border-color: var(--ink); box-shadow: 0 0 0 2px var(--accent); }
+.barrow.is-done { background: var(--surface-2); }
+.chip { width: 14px; height: 14px; border-radius: 4px; background: var(--bc); }
+.chip.wait { background: repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 4px); border: 1px dashed var(--muted); }
+.barrow .name { font-weight: 600; font-size: 0.9rem; display: flex; gap: 6px; align-items: baseline; min-width: 0; }
+.barrow .len { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); font-weight: 400; }
+.barrow .rowbtns { display: flex; gap: 4px; }
+.mini { min-width: 34px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); cursor: pointer; font-size: 0.9rem; display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; }
+.mini.done-on { background: var(--c-inst); border-color: var(--c-inst); color: var(--on-bar); }
+.barrow .dates { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.barrow .dates label { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.barrow input[type="date"] { min-height: 38px; padding: 6px 8px; }
+.addbar { display: flex; gap: 8px; }
+.addbar select { flex: 1; min-height: 40px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 9px; padding: 0 10px; min-width: 0; }
+.sheet-foot { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; padding-top: 4px; }
+.risk-note { display: flex; gap: 8px; align-items: center; color: var(--danger); font-size: 0.88rem; font-weight: 500; }
+textarea.json { width: 100%; min-height: 200px; font-family: var(--font-mono); font-size: 13px !important; border: 1px solid var(--line); border-radius: 9px; padding: 10px; background: var(--surface-2); -webkit-user-select: text; user-select: text; }
+.toast {
+  position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); z-index: 80;
+  background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 500;
+}
+.toast:not([hidden]) { display: flex; align-items: center; gap: 12px; max-width: calc(100% - 24px); }
+.toast-undo { background: none; border: 0; padding: 4px 6px; color: var(--accent); font-weight: 700; cursor: pointer; flex: none; }
+.row:not(.head) .left { touch-action: pan-y; overflow: hidden; }
+.left > * { transform: translateX(var(--sx, 0px)); transition: transform 0.18s ease; }
+.left[data-sw] > * { transition: none; }
+.left[data-sw]::after { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; padding: 0 8px; font-size: 0.72rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.left[data-sw="done"]::after { content: "✓ Done"; right: 0; }
+.left[data-sw="push"]::after { content: "+1 day"; left: 0; }
+.left.sw-go[data-sw="done"] { background: color-mix(in srgb, var(--c-inst) 24%, var(--surface)); }
+.left.sw-go[data-sw="done"]::after { color: var(--c-inst); }
+.left.sw-go[data-sw="push"] { background: color-mix(in srgb, var(--accent) 26%, var(--surface)); }
+.left.sw-go[data-sw="push"]::after { color: var(--ink); }
+.ci-banner {
+  position: fixed; z-index: 45; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  width: min(560px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 14px; border-radius: 14px;
+  background: var(--ink); color: var(--bg); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+.ci-banner .t { flex: 1; min-width: 0; font-weight: 600; font-size: 0.92rem; }
+.ci-banner .btn { min-height: 36px; padding: 0 12px; }
+.ci-banner .btn.ghost { background: transparent; color: var(--bg); border-color: color-mix(in srgb, var(--bg) 35%, transparent); }
+.ci-sec { display: flex; flex-direction: column; gap: 8px; }
+.ci-row { border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px; display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; align-items: center; }
+.ci-row.answered { background: var(--surface-2); }
+.ci-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ci-job { all: unset; cursor: pointer; font-weight: 600; font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ci-sub { font-size: 0.8rem; color: var(--muted); }
+.ci-sub .od { font-style: normal; color: var(--danger); font-weight: 600; }
+.ci-btns { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+.ci-btns .mini { flex: 1; height: 38px; font-weight: 600; }
+.ci-btns .mini.ci-yes { background: var(--c-inst); border-color: var(--c-inst); color: var(--on-bar); }
+.ci-res { flex: 1; font-size: 0.86rem; font-weight: 600; color: var(--muted); }
+.ci-res.ok { color: var(--c-inst); }
+.ci-row.answered .ci-btns .mini { flex: none; }
+@media (min-width: 520px) { .ci-row { grid-template-columns: auto 1fr auto; } .ci-btns { grid-column: auto; } .ci-btns .mini { flex: none; min-width: 84px; } }
+.ci-time { display: flex; gap: 8px; align-items: center; }
+.ci-time input { flex: 1; min-height: 42px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 9px; padding: 8px 10px; min-width: 0; }
+.ci-days { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet { animation: up 0.18s ease-out; }
+  @media (min-width: 900px) { .sheet { animation: side 0.18s ease-out; } }
+}
+@keyframes up { from { transform: translateY(24px); opacity: 0.6; } }
+@keyframes side { from { transform: translateX(24px); opacity: 0.6; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect x="1" y="1" width="34" height="34" rx="8" fill="var(--ink)"/>
+      <rect x="7" y="9" width="12" height="4" rx="1.5" fill="var(--muted)"/>
+      <rect x="13" y="16" width="14" height="4" rx="1.5" fill="var(--accent)"/>
+      <rect x="20" y="23" width="9" height="4" rx="1.5" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="1.6 1.4"/>
+    </svg>
+    <div class="brand-t"><h1>Fab Gantt</h1><span class="sync" id="sync" hidden></span></div>
+  </div>
+  <div class="top-actions">
+    <button class="btn primary" id="newBtn" type="button">
+      <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      New job
+    </button>
+    <button class="btn icon" id="menuBtn" type="button" aria-label="More" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+    </button>
+    <div class="menu" id="menu" hidden>
+      <button type="button" id="ciNowBtn">Check in now</button>
+      <button type="button" id="ciSetBtn">Check-in settings</button>
+      <button type="button" id="exportBtn">Export JSON</button>
+      <button type="button" id="importBtn">Import JSON</button>
+      <button type="button" id="clearBtn" class="danger">Clear all jobs</button>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="dd">
+    <button class="chip-btn" id="viewChip" type="button" aria-haspopup="true" aria-expanded="false"><span id="viewLbl">Week</span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="pop" id="viewPop" hidden>
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="day">Day</button>
+        <button type="button" data-view="week">Week</button>
+        <button type="button" data-view="2week">2 Weeks</button>
+      </div>
+    </div>
+  </div>
+  <div class="dd">
+    <button class="chip-btn" id="filterChip" type="button" aria-haspopup="true" aria-expanded="false"><span id="filterLbl">All jobs</span><span class="n" id="filterN"></span><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="pop" id="filterPop" hidden><div class="pills" id="pills" role="group" aria-label="Filter"></div></div>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn" id="todayBtn" type="button" style="min-height:36px">Today</button>
+</div>
+
+<main class="gantt" id="gantt"></main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-head">
+    <h2 id="sheetTitle"></h2>
+    <button class="btn" id="sheetClose" type="button">Done</button>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+</aside>
+<div class="toast" id="toast" hidden></div>
+<div class="ci-banner" id="ciBanner" role="status" hidden><span class="t" id="ciText"></span><button class="btn ghost" id="ciLater" type="button">Later</button><button class="btn primary" id="ciStart" type="button">Start</button></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+
+<script>
+(function () {
+"use strict";
+
+/* No sample jobs in the public copy: bring yours in with Import JSON. */
+const SEED = /*SEED*/[]/*END*/;
+
+const STORE = "fabGantt.v1";
+const PREFS = "fabGantt.prefs";
+
+const TYPES = {
+  estimating:   { label: "Estimating",               short: "Estimate",  color: "--c-est" },
+  measurements: { label: "Measurements",             short: "Measure",   color: "--c-meas" },
+  wait_material:{ label: "Waiting for Material",     short: "Material",  wait: true },
+  cutting:      { label: "Cutting",                  short: "Cut",       color: "--c-cut" },
+  wait_fab:     { label: "Waiting for Fabrication",  short: "Wait fab",  wait: true },
+  fabrication:  { label: "Fabrication",              short: "Fab",       color: "--c-fab" },
+  wait_install: { label: "Waiting for Installation", short: "Wait install", wait: true },
+  installation: { label: "Installation",             short: "Install",   color: "--c-inst" },
+  pickup:       { label: "Pick-up",                  short: "Pick-up",   color: "--c-pick" },
+  bs_fab:       { label: "Backsplash Fabrication",   short: "BS fab",    color: "--c-fab" },
+  bs_install:   { label: "Backsplash Install",       short: "BS install", color: "--c-inst" },
+  bs_pickup:    { label: "Backsplash Pick-up",       short: "BS pick-up", color: "--c-pick" },
+  invoicing:    { label: "Invoicing",                short: "Invoice",   color: "--c-inv" }
+};
+const ORDER = Object.keys(TYPES);
+const STAGES = ORDER.concat(["done"]);
+const stageLabel = s => s === "done" ? "Complete" : (TYPES[s] ? TYPES[s].label : s);
+const stageColor = s => s === "done" ? "var(--muted)" : TYPES[s] && TYPES[s].color ? `var(${TYPES[s].color})` : "var(--muted)";
+const MATERIALS = ["Quartz", "Quartzite", "Granite", "Marble", "Dekton/Porcelain", "Other"];
+
+const FILTERS = [
+  { id: "all", label: "All", test: () => true },
+  { id: "material", label: "Waiting on Material", test: j => j.stage === "wait_material" },
+  { id: "fab", label: "Fabrication", test: j => ["cutting", "wait_fab", "fabrication", "bs_fab"].includes(j.stage) },
+  { id: "install", label: "Installation", test: j => ["wait_install", "installation", "pickup", "bs_install", "bs_pickup"].includes(j.stage) },
+  { id: "invoice", label: "Invoicing", test: j => j.stage === "invoicing" }
+];
+
+/* ---------- dates: whole days as integers (days since 1970-01-01, UTC) ---------- */
+const DAY = 864e5;
+const toN = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / DAY;
+const toS = n => new Date(n * DAY).toISOString().slice(0, 10);
+const dow = n => new Date(n * DAY).getUTCDay();
+const isSun = n => dow(n) === 0;
+let clockShift = 0;  // only moved by tests
+const now = () => Date.now() + clockShift;
+const todayN = () => { const d = new Date(now()); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
+const fwdWork = n => (isSun(n) ? n + 1 : n);
+const nextWork = n => fwdWork(n + 1);
+const prevWork = n => { n -= 1; return isSun(n) ? n - 1 : n; };
+function spanWork(start, k) { let s = fwdWork(start), e = s, c = 1; while (c < k) { e++; if (!isSun(e)) c++; } return [s, e]; }
+function backWork(end, k) { let e = end, s = e, c = 1; while (c < k) { s--; if (!isSun(s)) c++; } return [s, e]; }
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const fmt = n => { const d = new Date(n * DAY); return `${WD[d.getUTCDay()]} ${MON[d.getUTCMonth()]} ${d.getUTCDate()}`; };
+const isDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/* ---------- job sizing (same rules as the install booking sync) ---------- */
+const fabDays = sq => (sq <= 60 ? 1 : sq <= 200 ? 2 : 3);
+const installDays = sq => (sq > 200 ? 2 : 1);
+
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const bar = (type, s, e) => ({ id: uid("b"), type, start: toS(s), end: toS(e), done: false });
+
+/* Builds the starting run of bars. Works back from the target install date and fills the gap
+   after measuring with Waiting for Material. If the dates are too tight, runs forward from the
+   start with no waiting, which puts the install past the target and flags the job at risk. */
+function generateBars(job) {
+  const sq = +job.sqft || 0;
+  const S0 = fwdWork(toN(job.startDate || toS(todayN())));
+  const est = spanWork(S0, 1);
+  const meas = spanWork(nextWork(est[1]), 1);
+  const T = job.targetInstall ? fwdWork(toN(job.targetInstall)) : spanWork(nextWork(meas[1]), 12)[1];
+  const lastType = job.pickup ? "pickup" : "installation";
+  const lastLen = job.pickup ? 1 : installDays(sq);
+  let plan = null;
+  for (const w of [1, 0]) {
+    let cur = T;
+    const p = {};
+    if (w) { const wi = prevWork(T); p.wait_install = [wi, wi]; cur = wi; }
+    p.fabrication = backWork(prevWork(cur), fabDays(sq));
+    cur = p.fabrication[0];
+    if (w) { const wf = prevWork(cur); p.wait_fab = [wf, wf]; cur = wf; }
+    const c = prevWork(cur);
+    p.cutting = [c, c];
+    if (p.cutting[0] > meas[1]) { plan = p; break; }
+  }
+  const bars = [bar("estimating", est[0], est[1]), bar("measurements", meas[0], meas[1])];
+  if (plan) {
+    if (plan.cutting[0] - 1 >= meas[1] + 1) bars.push(bar("wait_material", meas[1] + 1, plan.cutting[0] - 1));
+    bars.push(bar("cutting", plan.cutting[0], plan.cutting[1]));
+    if (plan.wait_fab) bars.push(bar("wait_fab", plan.wait_fab[0], plan.wait_fab[1]));
+    bars.push(bar("fabrication", plan.fabrication[0], plan.fabrication[1]));
+    if (plan.wait_install) bars.push(bar("wait_install", plan.wait_install[0], plan.wait_install[1]));
+    const ins = spanWork(T, lastLen);
+    bars.push(bar(lastType, ins[0], ins[1]));
+  } else {
+    const cut = spanWork(nextWork(meas[1]), 1);
+    const fab = spanWork(nextWork(cut[1]), fabDays(sq));
+    const ins = spanWork(nextWork(fab[1]), lastLen);
+    bars.push(bar("cutting", cut[0], cut[1]), bar("fabrication", fab[0], fab[1]), bar(lastType, ins[0], ins[1]));
+  }
+  let lastEnd = toN(bars[bars.length - 1].end);
+  if (job.backsplash) {
+    const f2 = nextWork(lastEnd), i2 = nextWork(f2);
+    bars.push(bar("bs_fab", f2, f2), bar(job.pickup ? "bs_pickup" : "bs_install", i2, i2));
+    lastEnd = i2;
+  }
+  const inv = spanWork(nextWork(lastEnd), 1);
+  bars.push(bar("invoicing", inv[0], inv[1]));
+  return bars;
+}
+
+/* ---------- state ---------- */
+let jobs = [];
+let prefs = { view: "week", filter: "all" };
+let storageOk = true;
+
+function load() {
+  let raw = null;
+  try { raw = localStorage.getItem(STORE); } catch (e) { storageOk = false; }
+  if (raw) {
+    try { const d = JSON.parse(raw); jobs = Array.isArray(d.jobs) ? d.jobs.map(normalize).filter(Boolean) : []; }
+    catch (e) { jobs = []; }
+  } else {
+    jobs = JSON.parse(JSON.stringify(SEED)).map(normalize).filter(Boolean);
+    if (jobs.length) save();
+  }
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS) || "{}")); } catch (e) {}
+  if (!["day", "week", "2week"].includes(prefs.view)) prefs.view = "week";
+  if (!FILTERS.some(f => f.id === prefs.filter)) prefs.filter = "all";
+  const c = prefs.checkin = Object.assign({ on: true, times: ["12:00", "16:30"], days: [1, 2, 3, 4, 5], last: 0, snoozeUntil: 0 }, prefs.checkin || {});
+  if (!Array.isArray(c.times)) c.times = ["12:00", "16:30"];
+  c.times = c.times.filter(t => /^\d\d:\d\d$/.test(t)).sort();
+  if (!Array.isArray(c.days)) c.days = [1, 2, 3, 4, 5];
+}
+function saveLocal() {
+  try { localStorage.setItem(STORE, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), jobs })); storageOk = true; }
+  catch (e) { storageOk = false; }
+}
+function save() {
+  saveLocal();
+  markDirty();
+}
+function savePrefs() { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} }
+
+/* Fills defaults so imported or older data always has every field. */
+function normalize(j) {
+  if (!j || typeof j !== "object") return null;
+  const out = {
+    id: j.id || uid("j"),
+    client: String(j.client || ""),
+    company: String(j.company || ""),
+    address: String(j.address || ""),
+    sqft: Number(j.sqft) || 0,
+    material: String(j.material || ""),
+    notes: String(j.notes || ""),
+    startDate: isDate(j.startDate) ? j.startDate : toS(todayN()),
+    targetInstall: isDate(j.targetInstall) ? j.targetInstall : "",
+    pickup: !!j.pickup,
+    backsplash: !!j.backsplash,
+    stage: STAGES.includes(j.stage) ? j.stage : "estimating",
+    materialArrived: !!j.materialArrived,
+    slabRefs: Array.isArray(j.slabRefs) ? j.slabRefs : [],
+    bars: Array.isArray(j.bars) ? j.bars.filter(b => b && TYPES[b.type] && isDate(b.start) && isDate(b.end)).map(b => ({
+      id: b.id || uid("b"), type: b.type, start: b.start, end: b.end < b.start ? b.start : b.end, done: !!b.done
+    })) : [],
+    createdAt: j.createdAt || new Date().toISOString()
+  };
+  if (j.source) out.source = j.source;
+  if (!out.bars.length && (out.targetInstall || isDate(j.installEnd))) materialize(out, j);
+  return out;
+}
+
+/* A short job entry (no bars) from an import file or the snapshot: build its bars, keep the
+   real install / pick-up dates, and mark steps done by date. booked = already on the install
+   calendar, so it was sold and measured. */
+function materialize(out, j) {
+  const t = todayN();
+  const inst = out.targetInstall ? toN(out.targetInstall) : null;
+  if (inst !== null && !isDate(j.startDate)) out.startDate = toS(Math.min(inst - 12, t - 5));
+  out.bars = generateBars(out);
+  const f = finalBar(out);
+  if (f && inst !== null) { f.start = out.targetInstall; f.end = isDate(j.installEnd) ? j.installEnd : out.targetInstall; }
+  placeAfterInstall(out);
+  out.bars.forEach(b => { b.done = toN(b.end) < t || (j.booked && (b.type === "estimating" || b.type === "measurements")); });
+  if (STAGES.includes(j.stage)) {
+    const idx = ORDER.indexOf(j.stage);
+    out.bars.forEach(b => { if (ORDER.indexOf(b.type) < idx) b.done = true; else if (ORDER.indexOf(b.type) >= idx) b.done = false; });
+    out.stage = j.stage;
+    out.materialArrived = idx > ORDER.indexOf("wait_material");
+  } else syncStage(out);
+}
+
+const jobTitle = j => j.client || j.address || "Untitled job";
+const jobSub = j => (j.client && j.address ? j.address : j.company);
+const finalBar = j => j.bars.find(b => b.type === "installation" || b.type === "pickup");
+/* Full backsplash jobs are installed in two trips: the tops, then one more day of fabrication
+   and one more install day for the backsplash, then the invoice. Puts those right after the
+   main install (adding or removing them to match the toggle) and moves the invoice after them. */
+function placeAfterInstall(j) {
+  const f = finalBar(j); if (!f) return;
+  let last = toN(f.end);
+  if (j.backsplash) {
+    for (const type of ["bs_fab", j.pickup ? "bs_pickup" : "bs_install"]) {
+      let b = j.bars.find(x => x.type === type);
+      if (!b) { b = bar(type, last, last); j.bars.push(b); }
+      if (!b.done) { const d = nextWork(last); b.start = b.end = toS(d); }
+      last = toN(b.end);
+    }
+  } else j.bars = j.bars.filter(b => !b.type.startsWith("bs_"));
+  const inv = j.bars.find(b => b.type === "invoicing");
+  if (inv && !inv.done) { const len = toN(inv.end) - toN(inv.start), s0 = nextWork(last); inv.start = toS(s0); inv.end = toS(s0 + len); }
+}
+function sortedBars(j) { j.bars.sort((a, b) => a.start.localeCompare(b.start) || ORDER.indexOf(a.type) - ORDER.indexOf(b.type)); return j.bars; }
+
+/* At risk: install planned after the target date, an install day passed without being done,
+   or the target is 3 days out or less and the material isn't in yet. */
+function riskOf(j) {
+  if (j.stage === "done" || j.stage === "invoicing") return "";
+  const f = finalBar(j), t = todayN();
+  if (f && j.targetInstall && toN(f.start) > toN(j.targetInstall)) return `${j.pickup ? "Pick-up" : "Install"} is planned for ${fmt(toN(f.start))}, after the target ${fmt(toN(j.targetInstall))}.`;
+  if (f && !f.done && toN(f.end) < t) return `${j.pickup ? "Pick-up" : "Install"} was planned for ${fmt(toN(f.start))} and isn't marked done.`;
+  if (j.targetInstall && !j.materialArrived && ["estimating", "measurements", "wait_material"].includes(j.stage) && toN(j.targetInstall) - t <= 3)
+    return `Target is ${fmt(toN(j.targetInstall))} and the material hasn't arrived.`;
+  return "";
+}
+
+/* Stage follows the first step that isn't done. */
+function syncStage(j) {
+  const next = sortedBars(j).find(b => !b.done);
+  j.stage = next ? next.type : "done";
+  if (j.bars.some(b => b.type === "wait_material" && b.done) || ["cutting", "wait_fab", "fabrication", "wait_install", "installation", "pickup", "bs_fab", "bs_install", "bs_pickup", "invoicing", "done"].includes(j.stage)) j.materialArrived = true;
+}
+
+/* ---------- rendering ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const gantt = $("gantt");
+let range = { from: 0, to: 0 };
+let dw = 40;
+let edit = null;  // { job, bar } of the bar unlocked by press and hold
+const EDGES = '<span class="edge l" aria-hidden="true"></span><span class="edge r" aria-hidden="true"></span>';
+const HANDLES = '<span class="hdl l" aria-hidden="true"></span><span class="hdl r" aria-hidden="true"></span>';
+
+function computeRange(list) {
+  const t = todayN();
+  let from = t - 7, to = t + 42;
+  for (const j of list) for (const b of j.bars) { from = Math.min(from, toN(b.start) - 3); to = Math.max(to, toN(b.end) + 10); }
+  for (const j of list) if (j.targetInstall) to = Math.max(to, toN(j.targetInstall) + 10);
+  return { from, to };
+}
+function dayWidth() {
+  const leftW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--left-w")) || 148;
+  const avail = Math.max(160, gantt.clientWidth - leftW - 2);
+  if (prefs.view === "day") return Math.max(110, Math.min(170, avail / 3));
+  if (prefs.view === "week") return Math.max(38, avail / 7);
+  return Math.max(24, avail / 14);
+}
+
+function visibleJobs() {
+  const f = FILTERS.find(x => x.id === prefs.filter) || FILTERS[0];
+  const key = j => { if (j.stage === "done") return 9e9; const fb = finalBar(j); return fb ? toN(fb.start) : j.targetInstall ? toN(j.targetInstall) : 8e9; };
+  return jobs.filter(f.test).sort((a, b) => key(a) - key(b));
+}
+
+function renderPills() {
+  $("pills").innerHTML = FILTERS.map(f => {
+    const n = jobs.filter(f.test).length;
+    return `<button type="button" class="pill-btn" data-filter="${f.id}" aria-pressed="${prefs.filter === f.id}">${esc(f.label)}<span class="n">${n}</span></button>`;
+  }).join("");
+  $("viewLbl").textContent = { day: "Day", week: "Week", "2week": "2 Weeks" }[prefs.view];
+  const cf = FILTERS.find(x => x.id === prefs.filter) || FILTERS[0];
+  $("filterLbl").textContent = cf.id === "all" ? "All jobs" : cf.label;
+  $("filterN").textContent = jobs.filter(cf.test).length;
+  $("filterChip").classList.toggle("on", cf.id !== "all");
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === prefs.view)));
+}
+
+const TINY = { estimating: "Est", measurements: "Meas", cutting: "Cut", fabrication: "Fab", installation: "Inst", pickup: "Pick", bs_fab: "BS", bs_install: "BS", bs_pickup: "BS", invoicing: "Inv" };
+function barLabel(b, j, w) {
+  const t = TYPES[b.type];
+  const days = toN(b.end) - toN(b.start) + 1;
+  if (w < 64) return t.wait ? "" : (b.done ? "✓" : TINY[b.type] || "");
+  let txt = w >= 110 ? t.label : t.short;
+  if (b.type === "fabrication" && days > 1 && w >= 70) txt += ` · ${days}d`;
+  return (b.done ? "✓ " : "") + txt;
+}
+
+function render(keepScroll) {
+  renderPills();
+  const list = visibleJobs();
+  const prevLeft = gantt.scrollLeft, prevFrom = range.from, prevDw = dw;
+  range = computeRange(jobs);
+  dw = dayWidth();
+  const n = range.to - range.from + 1;
+  const W = n * dw;
+  const t = todayN();
+
+  if (!jobs.length || !list.length) {
+    gantt.innerHTML = !jobs.length
+      ? `<div class="empty"><strong>No jobs yet</strong><span>Add your first job, or bring your jobs over with ⋯ → Import JSON.</span><button class="btn primary" type="button" data-act="new">New job</button></div>`
+      : `<div class="empty"><strong>Nothing in this filter</strong><button class="btn" type="button" data-act="all">Show all jobs</button></div>`;
+    return;
+  }
+
+  let head = "";
+  for (let i = 0; i < n; i++) {
+    const d = range.from + i, dt = new Date(d * DAY);
+    const first = i === 0 || dt.getUTCDate() === 1;
+    head += `<div class="day${isSun(d) ? " sun" : ""}${d === t ? " today" : ""}" style="width:${dw}px">${first ? `<span class="mo">${MON[dt.getUTCMonth()]}${dt.getUTCMonth() === 0 || i === 0 ? " " + dt.getUTCFullYear() : ""}</span>` : ""}<span class="wd">${prefs.view === "2week" ? WD[dt.getUTCDay()][0] : WD[dt.getUTCDay()]}</span><span class="dn">${dt.getUTCDate()}</span></div>`;
+  }
+  let cols = "";
+  for (let i = 0; i < n; i++) {
+    const d = range.from + i;
+    if (isSun(d)) cols += `<div class="sunstripe" style="left:${i * dw}px;width:${dw}px"></div>`;
+    else cols += `<div class="gl" style="left:${i * dw}px"></div>`;
+  }
+  if (t >= range.from && t <= range.to) cols += `<div class="todayline" style="left:${(t - range.from) * dw + dw / 2 - 1}px"></div>`;
+
+  const rows = list.map(j => {
+    const risk = riskOf(j);
+    const bars = sortedBars(j).map(b => {
+      const s = toN(b.start) - range.from, e = toN(b.end) - range.from;
+      const w = (e - s + 1) * dw - 4;
+      const t2 = TYPES[b.type];
+      const ed = edit && edit.bar === b.id;
+      const cls = ["bar", t2.wait ? "wait" : "", b.type === "fabrication" || b.type === "bs_fab" ? "fab" : "", b.done ? "done" : "", ed ? "editing" : "", ed && w < 44 ? "narrow" : ""].join(" ");
+      const style = `left:${s * dw + 2}px;width:${Math.max(w, 8)}px;${t2.color ? `--bc:var(${t2.color})` : ""}`;
+      return `<button type="button" class="${cls}" style="${style}" data-job="${j.id}" data-bar="${b.id}" aria-label="${esc(jobTitle(j))}: ${esc(t2.label)} ${esc(fmt(toN(b.start)))} to ${esc(fmt(toN(b.end)))}"><span class="lbl">${esc(barLabel(b, j, w))}</span>${EDGES}${ed ? HANDLES : ""}</button>`;
+    }).join("");
+    let tgt = "";
+    if (j.targetInstall) {
+      const ti = toN(j.targetInstall) - range.from;
+      if (ti >= 0 && ti < n) tgt = `<span class="target${risk ? " late" : ""}" style="left:${ti * dw + dw / 2}px" title="Target install"></span>`;
+    }
+    const sub = jobSub(j);
+    return `<div class="row${j.stage === "done" ? " done-job" : ""}">
+      <button type="button" class="left" data-job="${j.id}">
+        <span class="job-name"><i class="sdot${risk ? " risk-on" : ""}" style="--pc:${stageColor(j.stage)}"${risk ? ` title="${esc(risk)}"` : ""}></i><span>${esc(jobTitle(j))}</span></span>
+        <span class="job-meta"><span class="sqft">${j.sqft ? (+j.sqft).toFixed(j.sqft % 1 ? 1 : 0) + " sf" : "— sf"}</span><span class="stage-pill" style="--pc:${stageColor(j.stage)}">${esc(j.pickup && j.stage === "installation" ? "Pick-up" : stageLabel(j.stage))}</span></span>
+        ${sub ? `<span class="job-sub">${esc(sub)}</span>` : ""}
+      </button>
+      <div class="track" style="width:${W}px">${bars}${tgt}</div>
+    </div>`;
+  }).join("");
+
+  gantt.innerHTML = `<div class="grid" style="width:calc(var(--left-w) + ${W}px)">
+    <div class="row head"><div class="left"><span>Jobs</span><span class="n">${list.length}</span></div><div class="track" style="width:${W}px"><div class="days">${head}</div></div></div>
+    <div class="cols" style="left:var(--left-w);width:${W}px">${cols}</div>
+    ${rows}
+  </div>`;
+
+  if (keepScroll && prevDw === dw) gantt.scrollLeft = prevLeft + (prevFrom - range.from) * dw;
+  else scrollToDay(t);
+}
+
+function scrollToDay(d) {
+  const lead = prefs.view === "day" ? 0 : prefs.view === "week" ? 1 : 2;
+  gantt.scrollLeft = Math.max(0, (d - range.from - lead) * dw);
+}
+
+/* ---------- sheet ---------- */
+const sheet = $("sheet"), scrim = $("scrim"), body = $("sheetBody");
+let openJobId = null, sheetMode = null;
+
+function openSheet(mode, title) {
+  sheetMode = mode;
+  $("sheetTitle").textContent = title;
+  sheet.hidden = false; scrim.hidden = false;
+  $("menu").hidden = true;
+}
+function closeSheet() {
+  if (sheetMode === "checkin" && ci) { if (!ci.skipRecord || Object.keys(ci.res).length) recordCheckin(); ci = null; }
+  sheet.hidden = true; scrim.hidden = true; openJobId = null; sheetMode = null; body.innerHTML = "";
+  flushQueued();
+}
+
+function fieldsHTML(j, isNew) {
+  const mat = MATERIALS.map(m => `<option${j.material === m ? " selected" : ""}>${m}</option>`).join("");
+  return `<div class="fields">
+    <div class="f"><label for="f-sqft">Square feet <span class="req">*</span></label><input id="f-sqft" type="number" inputmode="decimal" min="0.1" step="0.1" required value="${j.sqft || ""}"></div>
+    <div class="f"><label for="f-material">Material</label><select id="f-material"><option value="">—</option>${mat}</select></div>
+    <div class="f full"><label for="f-client">Client / job name</label><input id="f-client" type="text" autocomplete="off" value="${esc(j.client)}"></div>
+    <div class="f"><label for="f-company">Company</label><input id="f-company" type="text" autocomplete="off" value="${esc(j.company)}"></div>
+    <div class="f"><label for="f-address">Address</label><input id="f-address" type="text" autocomplete="off" value="${esc(j.address)}"></div>
+    <div class="f"><label for="f-start">Start</label><input id="f-start" type="date" value="${j.startDate}"></div>
+    <div class="f"><label for="f-target">Target install</label><input id="f-target" type="date" value="${j.targetInstall}"></div>
+    <div class="f full"><label for="f-notes">Scope / notes</label><textarea id="f-notes" rows="2">${esc(j.notes)}</textarea></div>
+  </div>
+  <div class="toggles">
+    <label class="tog"><input type="checkbox" id="f-pickup"${j.pickup ? " checked" : ""}> Customer picks up</label>
+    <label class="tog"><input type="checkbox" id="f-backsplash"${j.backsplash ? " checked" : ""}> Full backsplash</label>
+    ${isNew ? "" : `<label class="tog"><input type="checkbox" id="f-material-in"${j.materialArrived ? " checked" : ""}> Material arrived</label>`}
+  </div>`;
+}
+
+function openNew() {
+  openJobId = null;
+  openSheet("new", "New job");
+  const draft = normalize({ startDate: toS(todayN()) });
+  body.innerHTML = `${fieldsHTML(draft, true)}
+    <p class="err" id="newErr" hidden></p>
+    <div class="sheet-foot"><span></span><button class="btn primary" type="button" id="createBtn">Create job</button></div>`;
+  setTimeout(() => { try { $("f-sqft").focus(); } catch (e) {} }, 50);
+}
+
+function readFields(j) {
+  j.sqft = parseFloat($("f-sqft").value) || 0;
+  j.material = $("f-material").value;
+  j.client = $("f-client").value.trim();
+  j.company = $("f-company").value.trim();
+  j.address = $("f-address").value.trim();
+  j.startDate = $("f-start").value || j.startDate;
+  j.targetInstall = $("f-target").value || "";
+  j.notes = $("f-notes").value.trim();
+  j.pickup = $("f-pickup").checked;
+  j.backsplash = $("f-backsplash").checked;
+  if ($("f-material-in")) j.materialArrived = $("f-material-in").checked;
+}
+
+function createJob() {
+  const sq = $("f-sqft");
+  const err = $("newErr");
+  if (!(parseFloat(sq.value) > 0)) { sq.classList.add("touched"); err.textContent = "Enter the square footage to create the job."; err.hidden = false; sq.focus(); return; }
+  const j = normalize({});
+  readFields(j);
+  j.bars = generateBars(j);
+  j.stage = "estimating";
+  jobs.push(j);
+  save(); render(true);
+  openJob(j.id);
+  toast("Job created");
+}
+
+function openJob(id, barId) {
+  const j = jobs.find(x => x.id === id);
+  if (!j) return;
+  exitEdit();
+  openJobId = id;
+  openSheet("job", jobTitle(j));
+  renderJobSheet(j, barId);
+}
+
+function renderJobSheet(j, barId) {
+  const risk = riskOf(j);
+  const stageOpts = STAGES.map(s => `<option value="${s}"${j.stage === s ? " selected" : ""}>${esc(stageLabel(s))}</option>`).join("");
+  const rows = sortedBars(j).map(b => {
+    const t = TYPES[b.type];
+    const days = toN(b.end) - toN(b.start) + 1;
+    return `<div class="barrow${b.done ? " is-done" : ""}${b.id === barId ? " flash" : ""}" data-bar="${b.id}">
+      <span class="chip${t.wait ? " wait" : ""}" style="${t.color ? `--bc:var(${t.color})` : ""}"></span>
+      <span class="name">${esc(t.label)} <span class="len">${days}d</span></span>
+      <span class="rowbtns">
+        <button type="button" class="mini" data-shift="-1" aria-label="Move ${esc(t.label)} and later steps 1 day earlier">◀</button>
+        <button type="button" class="mini" data-shift="1" aria-label="Move ${esc(t.label)} and later steps 1 day later">▶</button>
+        <button type="button" class="mini${b.done ? " done-on" : ""}" data-done aria-pressed="${b.done}" aria-label="Mark ${esc(t.label)} done">✓</button>
+        <button type="button" class="mini" data-del aria-label="Remove ${esc(t.label)}">✕</button>
+      </span>
+      <div class="dates">
+        <label>From<input type="date" data-k="start" value="${b.start}"></label>
+        <label>To<input type="date" data-k="end" value="${b.end}" min="${b.start}"></label>
+      </div>
+    </div>`;
+  }).join("");
+  const addOpts = ORDER.map(k => `<option value="${k}">${esc(TYPES[k].label)}</option>`).join("");
+  body.innerHTML = `
+    ${risk ? `<div class="risk-note"><i class="risk"></i>${esc(risk)}</div>` : ""}
+    <div class="f"><label for="f-stage">Current stage</label><select id="f-stage">${stageOpts}</select></div>
+    ${fieldsHTML(j, false)}
+    <div class="sec-head"><span class="sec-title">Schedule</span><button type="button" class="btn" id="regenBtn" style="min-height:34px;font-size:0.84rem">Rebuild from dates</button></div>
+    <div class="bars-list" id="barsList">${rows || `<p class="sqft">No steps. Add one below or rebuild from dates.</p>`}</div>
+    <div class="addbar"><select id="addType" aria-label="Step to add">${addOpts}</select><button type="button" class="btn" id="addBarBtn">Add step</button></div>
+    <div class="sheet-foot"><button type="button" class="btn danger" id="delJobBtn">Delete job</button><button type="button" class="btn primary" id="doneBtn">Done</button></div>`;
+  if (barId) { const el = body.querySelector(`.barrow[data-bar="${barId}"]`); if (el) setTimeout(() => el.scrollIntoView({ block: "center" }), 30); }
+}
+
+function currentJob() { return jobs.find(x => x.id === openJobId); }
+function commit(rerenderSheet) {
+  const j = currentJob();
+  save(); render(true);
+  if (j) { $("sheetTitle").textContent = jobTitle(j); if (rerenderSheet) { const st = body.scrollTop; renderJobSheet(j); body.scrollTop = st; } }
+}
+
+function shiftFrom(j, barId, delta) {
+  const bars = sortedBars(j);
+  const i = bars.findIndex(b => b.id === barId);
+  if (i < 0) return;
+  for (let k = i; k < bars.length; k++) {
+    const b = bars[k];
+    if (b.done) continue;
+    let s = toN(b.start) + delta, e = toN(b.end) + delta;
+    if (!TYPES[b.type].wait && isSun(s)) { s += delta; e += delta; }
+    b.start = toS(s); b.end = toS(e);
+  }
+}
+
+/* ---------- press and hold a bar: move it or drag its ends ---------- */
+const HOLD_MS = 400, SLOP = 6;
+let ptr = null;        // the press being tracked on a bar
+let eatClick = 0;      // time a hold or drag ended: the click that follows must not open the sheet
+const tip = document.createElement("div");
+tip.className = "dragtip"; tip.hidden = true;
+document.body.appendChild(tip);
+
+const barEl = id => gantt.querySelector(`.bar[data-bar="${id}"]`);
+function enterEdit(el) {
+  exitEdit();
+  edit = { job: el.dataset.job, bar: el.dataset.bar };
+  el.classList.add("editing");
+  if (el.offsetWidth < 44) el.classList.add("narrow");
+  el.insertAdjacentHTML("beforeend", HANDLES);
+  try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+}
+function exitEdit() {
+  if (!edit) return;
+  const el = barEl(edit.bar);
+  if (el) { el.classList.remove("editing", "narrow", "dragging"); el.querySelectorAll(".hdl").forEach(h => h.remove()); }
+  edit = null; tip.hidden = true;
+}
+function placeBar(el, s, e) {
+  el.style.left = (s - range.from) * dw + 2 + "px";
+  el.style.width = Math.max((e - s + 1) * dw - 4, 8) + "px";
+}
+function showTip(el, s, e) {
+  tip.textContent = s === e ? fmt(s) : `${fmt(s)} – ${fmt(e)} · ${e - s + 1}d`;
+  tip.hidden = false;
+  const r = el.getBoundingClientRect(), g = gantt.getBoundingClientRect(), half = tip.offsetWidth / 2 + 6;
+  tip.style.left = Math.min(window.innerWidth - half, Math.max(half, r.left + r.width / 2)) + "px";
+  tip.style.top = Math.max(g.top + 4, r.top - tip.offsetHeight - 10) + "px";
+}
+/* Later steps of the same job ride along when a step moves or its end changes. Done steps stay put.
+   A work step that would land on a Sunday slides one more day, and the steps after it slide too. */
+function followDates(p, d) {
+  return p.follow.map(f => {
+    let s = f.s0 + d;
+    if (d && !TYPES[f.b.type].wait && isSun(s)) { d += d > 0 ? 1 : -1; s = f.s0 + d; }
+    return [s, f.e0 + d];
+  });
+}
+function followersOf(j, b) {
+  const order = sortedBars(j);
+  return order.slice(order.indexOf(b) + 1).filter(x => !x.done).map(x => ({ b: x, s0: toN(x.start), e0: toN(x.end) }));
+}
+/* Moves a step by d days (only its end when endOnly) and every later step that isn't done. */
+function shiftJob(j, b, d, endOnly) {
+  if (!d) return;
+  const p = { follow: followersOf(j, b) };
+  const dates = followDates(p, d);
+  if (!endOnly) b.start = toS(toN(b.start) + d);
+  b.end = toS(toN(b.end) + d);
+  dates.forEach(([s, e], k) => { p.follow[k].b.start = toS(s); p.follow[k].b.end = toS(e); });
+}
+function placeFollowers(p, d) {
+  followDates(p, d).forEach(([s, e], i) => { const el = barEl(p.follow[i].b.id); if (el) placeBar(el, s, e); });
+}
+function dropPtr() {
+  if (!ptr) return;
+  clearTimeout(ptr.timer);
+  document.documentElement.classList.remove("dragging-mouse", "resize");
+  if (ptr.mode === "drag") { ptr.el.classList.remove("dragging"); placeBar(ptr.el, ptr.s0, ptr.e0); placeFollowers(ptr, 0); tip.hidden = true; }
+  ptr = null;
+  setTimeout(flushQueued, 0);
+}
+
+gantt.addEventListener("pointerdown", e => {
+  eatClick = 0;
+  if (ptr) dropPtr();
+  if (e.button !== 0 || !e.isPrimary) return;
+  const el = e.target.closest(".bar"); if (!el) return;
+  const j = jobs.find(x => x.id === el.dataset.job), b = j && j.bars.find(x => x.id === el.dataset.bar);
+  if (!b) return;
+  const s0 = toN(b.start), e0 = toN(b.end);
+  const follow = followersOf(j, b);
+  ptr = { id: e.pointerId, el, b, x0: e.clientX, y0: e.clientY, s0, e0, s: s0, e: e0, d: 0, follow, kind: "move", mode: "pending", held: false, moved: false, timer: 0 };
+  if (edit && edit.bar === b.id) {
+    const h = e.target.closest(".hdl");
+    ptr.kind = h ? (h.classList.contains("l") ? "start" : "end") : "move";
+    ptr.mode = "drag";
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    return;
+  }
+  if (e.pointerType !== "touch") {               // mouse / trackpad: drag right away, like Apple Calendar
+    const edge = e.target.closest(".edge");
+    ptr.kind = edge ? (edge.classList.contains("l") ? "start" : "end") : "move";
+    ptr.mode = "armed";
+    e.preventDefault();
+    return;
+  }
+  ptr.timer = setTimeout(() => {
+    if (!ptr || ptr.mode !== "pending") return;
+    ptr.mode = "drag"; ptr.held = true;
+    enterEdit(el);
+    try { el.setPointerCapture(ptr.id); } catch (_) {}
+    showTip(el, ptr.s, ptr.e);
+  }, HOLD_MS);
+});
+gantt.addEventListener("pointermove", e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  const dx = e.clientX - ptr.x0, dy = e.clientY - ptr.y0;
+  if (ptr.mode === "pending") { if (Math.hypot(dx, dy) > SLOP) dropPtr(); return; }
+  if (ptr.mode === "armed") {
+    if (Math.abs(dx) <= SLOP) return;
+    ptr.mode = "drag"; ptr.mouse = true;
+    try { ptr.el.setPointerCapture(ptr.id); } catch (_) {}
+    document.documentElement.classList.add("dragging-mouse");
+    document.documentElement.classList.toggle("resize", ptr.kind !== "move");
+  }
+  if (!ptr.moved && Math.abs(dx) < SLOP) return;
+  ptr.moved = true; ptr.el.classList.add("dragging");
+  const d = Math.round(dx / dw);
+  let s = ptr.s0, en = ptr.e0;
+  if (ptr.kind === "move") { s += d; en += d; }
+  else if (ptr.kind === "start") s = Math.min(ptr.s0 + d, ptr.e0);
+  else en = Math.max(ptr.e0 + d, ptr.s0);
+  ptr.s = s; ptr.e = en;
+  ptr.d = ptr.kind === "move" ? s - ptr.s0 : ptr.kind === "end" ? en - ptr.e0 : 0;
+  placeBar(ptr.el, s, en); placeFollowers(ptr, ptr.d); showTip(ptr.el, s, en);
+});
+gantt.addEventListener("pointerup", e => {
+  if (!ptr || e.pointerId !== ptr.id) return;
+  const p = ptr; ptr = null; clearTimeout(p.timer);
+  setTimeout(flushQueued, 0);
+  document.documentElement.classList.remove("dragging-mouse", "resize");
+  if (p.mode === "pending" || p.mode === "armed") return;   // a quick tap or click: the click opens the sheet
+  if (p.held || p.moved) eatClick = Date.now();
+  tip.hidden = true;
+  p.el.classList.remove("dragging");
+  if (!p.moved) return;
+  if (p.s === p.s0 && p.e === p.e0) { placeBar(p.el, p.s0, p.e0); placeFollowers(p, 0); return; }
+  p.b.start = toS(p.s); p.b.end = toS(p.e);
+  followDates(p, p.d).forEach(([fs, fe], i) => { p.follow[i].b.start = toS(fs); p.follow[i].b.end = toS(fe); });
+  save(); render(true);
+});
+gantt.addEventListener("pointercancel", e => { if (ptr && e.pointerId === ptr.id) dropPtr(); });
+gantt.addEventListener("scroll", () => { if (ptr && ptr.mode === "pending") dropPtr(); }, { passive: true });
+// Once a bar is held, the finger moves the bar, not the calendar.
+gantt.addEventListener("touchmove", e => { if (ptr && ptr.mode === "drag") e.preventDefault(); }, { passive: false });
+gantt.addEventListener("contextmenu", e => { if (e.target.closest(".bar")) e.preventDefault(); });
+document.addEventListener("pointerdown", e => { if (edit && !gantt.contains(e.target)) exitEdit(); });
+
+/* ---------- events ---------- */
+gantt.addEventListener("click", e => {
+  if (eatClick && Date.now() - eatClick < 500) { eatClick = 0; return; }
+  eatClick = 0;
+  const act = e.target.closest("[data-act]");
+  if (act) { if (act.dataset.act === "new") openNew(); else { prefs.filter = "all"; savePrefs(); render(); } return; }
+  if (edit) {
+    if (e.target.closest(".hdl")) return;
+    const onBar = e.target.closest(".bar");
+    exitEdit();
+    if (!onBar) return;                         // tapping empty space just ends edit mode
+  }
+  const el = e.target.closest("[data-job]");
+  if (el) openJob(el.dataset.job, el.dataset.bar);
+});
+$("pills").addEventListener("click", e => {
+  const b = e.target.closest("[data-filter]"); if (!b) return;
+  prefs.filter = b.dataset.filter; savePrefs(); closePops(); render(true);
+});
+document.querySelector(".seg").addEventListener("click", e => {
+  const b = e.target.closest("[data-view]"); if (!b) return;
+  prefs.view = b.dataset.view; savePrefs(); closePops(); render();
+});
+$("todayBtn").addEventListener("click", () => scrollToDay(todayN()));
+
+/* View and filter dropdowns. */
+function closePops() {
+  ["viewPop", "filterPop"].forEach(id => { $(id).hidden = true; });
+  ["viewChip", "filterChip"].forEach(id => $(id).setAttribute("aria-expanded", "false"));
+}
+function togglePop(chip, pop) {
+  const open = $(pop).hidden;
+  closePops(); $("menu").hidden = true;
+  if (open) { $(pop).hidden = false; $(chip).setAttribute("aria-expanded", "true"); }
+}
+$("viewChip").addEventListener("click", e => { e.stopPropagation(); togglePop("viewChip", "viewPop"); });
+$("filterChip").addEventListener("click", e => { e.stopPropagation(); togglePop("filterChip", "filterPop"); });
+document.addEventListener("click", e => { if (!e.target.closest(".dd")) closePops(); });
+
+/* Scrolling down the job list tucks the title bar away; scrolling up brings it back. */
+let lastY = 0, tuckAcc = 0, tuckLock = 0;
+function setTuck(on) {
+  if (document.body.classList.contains("tuck") === on) return;
+  tuckLock = Date.now() + 450;   // the list resizes as the bar hides or shows: ignore the scroll that causes
+  const top = document.querySelector(".top");
+  document.documentElement.style.setProperty("--top-h", (top.offsetHeight + 10) + "px");
+  if (on) { $("menu").hidden = true; }
+  document.body.classList.toggle("tuck", on);
+}
+gantt.addEventListener("scroll", () => {
+  const max = gantt.scrollHeight - gantt.clientHeight;
+  const y = gantt.scrollTop, dy = y - lastY; lastY = y;
+  if (!dy) return;
+  if (Date.now() < tuckLock) { tuckAcc = 0; return; }
+  if (y <= 0) { tuckAcc = 0; setTuck(false); return; }
+  if (y >= max - 40) { tuckAcc = 0; return; }   // bounce at the bottom: leave the bar as it is
+  if (Math.sign(dy) !== Math.sign(tuckAcc)) tuckAcc = 0;
+  tuckAcc += dy;
+  if (tuckAcc > 50) setTuck(true);
+  else if (tuckAcc < -90) setTuck(false);
+}, { passive: true });
+$("newBtn").addEventListener("click", openNew);
+$("sheetClose").addEventListener("click", closeSheet);
+scrim.addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { dropPtr(); exitEdit(); if (!sheet.hidden) closeSheet(); $("menu").hidden = true; closePops(); } });
+
+body.addEventListener("click", e => {
+  if (e.target.id === "createBtn") return createJob();
+  if (e.target.id === "doneBtn") return closeSheet();
+  const j = currentJob(); if (!j) return;
+  if (e.target.id === "regenBtn") { readFields(j); j.bars = generateBars(j); syncStage(j); commit(true); toast("Schedule rebuilt"); return; }
+  if (e.target.id === "addBarBtn") {
+    const type = $("addType").value;
+    const last = sortedBars(j).filter(b => ORDER.indexOf(b.type) <= ORDER.indexOf(type)).pop();
+    const s = last ? nextWork(toN(last.end)) : fwdWork(toN(j.startDate));
+    j.bars.push(bar(type, s, s)); syncStage(j); commit(true); return;
+  }
+  if (e.target.id === "delJobBtn") {
+    const b = e.target;
+    if (b.classList.contains("armed")) { jobs = jobs.filter(x => x.id !== j.id); save(); closeSheet(); render(true); toast("Job deleted"); return; }
+    b.classList.add("armed"); b.textContent = "Tap again to delete";
+    setTimeout(() => { if (b.isConnected) { b.classList.remove("armed"); b.textContent = "Delete job"; } }, 3500);
+    return;
+  }
+  const row = e.target.closest(".barrow"); if (!row) return;
+  const b = j.bars.find(x => x.id === row.dataset.bar); if (!b) return;
+  const btn = e.target.closest("button"); if (!btn) return;
+  if (btn.hasAttribute("data-shift")) { shiftFrom(j, b.id, +btn.dataset.shift); commit(true); }
+  else if (btn.hasAttribute("data-done")) { b.done = !b.done; syncStage(j); commit(true); }
+  else if (btn.hasAttribute("data-del")) { j.bars = j.bars.filter(x => x !== b); syncStage(j); commit(true); }
+});
+
+body.addEventListener("change", e => {
+  const j = currentJob(); if (!j) return;
+  const t = e.target;
+  if (t.id === "f-stage") {
+    j.stage = t.value;
+    const idx = ORDER.indexOf(j.stage);
+    sortedBars(j).forEach(b => { b.done = j.stage === "done" ? true : ORDER.indexOf(b.type) < idx; });
+    if (idx > ORDER.indexOf("wait_material") || j.stage === "done") j.materialArrived = true;
+    commit(true); return;
+  }
+  if (t.dataset.k) {
+    const row = t.closest(".barrow"); const b = j.bars.find(x => x.id === row.dataset.bar);
+    if (!b || !isDate(t.value)) return;
+    b[t.dataset.k] = t.value;
+    if (b.end < b.start) b.end = b.start;
+    commit(true); return;
+  }
+  if (t.id === "f-pickup") {
+    readFields(j);
+    const swap = j.pickup ? { installation: "pickup", bs_install: "bs_pickup" } : { pickup: "installation", bs_pickup: "bs_install" };
+    j.bars.forEach(b => { if (swap[b.type]) b.type = swap[b.type]; });
+    if (swap[j.stage]) j.stage = swap[j.stage];
+    commit(true); return;
+  }
+  if (t.id === "f-backsplash") {
+    readFields(j);
+    placeAfterInstall(j);
+    if (!j.backsplash && j.stage.startsWith("bs_")) j.stage = "invoicing";
+    commit(true); return;
+  }
+  if (t.id && t.id.startsWith("f-")) { readFields(j); commit(false); }
+});
+body.addEventListener("input", e => {
+  const j = currentJob(); if (!j) return;
+  if (["f-client", "f-address", "f-company", "f-notes", "f-sqft"].includes(e.target.id)) { readFields(j); save(); render(true); $("sheetTitle").textContent = jobTitle(j); }
+});
+
+/* ---------- menu: export / import / clear ---------- */
+const menu = $("menu");
+$("menuBtn").addEventListener("click", e => { e.stopPropagation(); closePops(); menu.hidden = !menu.hidden; $("menuBtn").setAttribute("aria-expanded", String(!menu.hidden)); resetClear(); });
+document.addEventListener("click", e => { if (!menu.hidden && !e.target.closest(".top-actions")) { menu.hidden = true; resetClear(); } });
+function resetClear() { const c = $("clearBtn"); c.classList.remove("armed"); c.textContent = "Clear all jobs"; }
+
+$("clearBtn").addEventListener("click", () => {
+  const c = $("clearBtn");
+  if (!c.classList.contains("armed")) { c.classList.add("armed"); c.textContent = `Tap again to clear ${jobs.length} jobs`; return; }
+  jobs = []; save(); menu.hidden = true; resetClear(); render(); toast("All jobs cleared");
+});
+
+const exportName = () => `fab-gantt-${toS(todayN())}.json`;
+const exportJSON = () => JSON.stringify({ app: "fab-gantt", version: 1, exportedAt: new Date().toISOString(), jobs }, null, 2);
+
+$("exportBtn").addEventListener("click", () => {
+  openSheet("export", "Export jobs");
+  body.innerHTML = `<p class="sqft" style="font-size:0.86rem">${jobs.length} jobs</p>
+    <textarea class="json" id="exportText" readonly>${esc(exportJSON())}</textarea>
+    <div class="sheet-foot"><button type="button" class="btn${window.FAB_HOSTED ? "" : " primary"}" id="copyBtn">Copy</button>${window.FAB_HOSTED ? `<button type="button" class="btn primary" id="dlBtn">Download ${esc(exportName())}</button>` : ""}</div>`;
+});
+$("importBtn").addEventListener("click", () => {
+  openSheet("import", "Import jobs");
+  body.innerHTML = `<button type="button" class="btn" id="pickFile">Choose a .json file</button>
+    <div class="f"><label for="importText">Or paste JSON</label><textarea class="json" id="importText" placeholder='{"jobs": [ … ]}'></textarea></div>
+    <p class="err" id="importErr" hidden></p>
+    <div class="sheet-foot"><button type="button" class="btn" id="mergeBtn">Add to current jobs</button><button type="button" class="btn primary" id="replaceBtn">Replace all jobs</button></div>`;
+});
+body.addEventListener("click", e => {
+  if (e.target.id === "copyBtn") {
+    const ta = $("exportText");
+    const done = () => toast("Copied");
+    try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); toast("Select all and copy"); }); }
+    catch (err) { ta.select(); toast("Select all and copy"); }
+  }
+  if (e.target.id === "dlBtn") {
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([exportJSON()], { type: "application/json" }));
+      a.download = exportName(); document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (err) { toast("Download blocked here. Use Copy instead."); }
+  }
+  if (e.target.id === "pickFile") $("importFile").click();
+  if (e.target.id === "replaceBtn" || e.target.id === "mergeBtn") doImport($("importText").value, e.target.id === "replaceBtn");
+});
+$("importFile").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { if ($("importText")) $("importText").value = String(r.result); };
+  r.readAsText(f); e.target.value = "";
+});
+function doImport(text, replace) {
+  const err = $("importErr");
+  let data;
+  try { data = JSON.parse(text); } catch (e) { err.textContent = "That isn't valid JSON. Paste the full export, starting with {."; err.hidden = false; return; }
+  const list = Array.isArray(data) ? data : data && Array.isArray(data.jobs) ? data.jobs : null;
+  if (!list) { err.textContent = "No jobs found. The file needs a \"jobs\" list."; err.hidden = false; return; }
+  const incoming = list.map(normalize).filter(Boolean);
+  if (replace) jobs = incoming;
+  else { const ids = new Set(jobs.map(j => j.id)); incoming.forEach(j => { if (ids.has(j.id)) j.id = uid("j"); jobs.push(j); }); }
+  save(); closeSheet(); render(); toast(`${incoming.length} jobs imported`);
+}
+
+/* ---------- toast ---------- */
+let toastT, toastUndo = null;
+function toast(msg, undo) {
+  const t = $("toast"); t.textContent = msg;
+  if (undo) { const u = document.createElement("button"); u.type = "button"; u.className = "toast-undo"; u.textContent = "Undo"; t.appendChild(u); }
+  toastUndo = undo || null;
+  t.hidden = false; clearTimeout(toastT);
+  toastT = setTimeout(() => { t.hidden = true; toastUndo = null; }, undo ? 5000 : 2400);
+}
+$("toast").addEventListener("click", e => {
+  if (!e.target.closest(".toast-undo") || !toastUndo) return;
+  const f = toastUndo; toastUndo = null; $("toast").hidden = true; f();
+});
+
+/* ---------- daily check-in ---------- */
+const CI_GROUPS = [
+  ["Installation & pick-up", ["installation", "pickup", "bs_install", "bs_pickup"]],
+  ["Fabrication", ["fabrication", "bs_fab"]],
+  ["Cutting", ["cutting"]],
+  ["Measurements", ["measurements"]],
+  ["Estimating", ["estimating"]],
+  ["Invoicing", ["invoicing"]]
+];
+const fmtTime = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+let ci = null;  // the open check-in: { slot, items, res, seq, skipRecord }
+
+/* The latest check-in time today that has already passed, on a check-in day. */
+function dueSlot() {
+  const c = prefs.checkin; if (!c.on) return null;
+  const d = new Date(now());
+  if (!c.days.includes(d.getDay())) return null;
+  let best = null;
+  for (const t of c.times) {
+    const [h, m] = t.split(":").map(Number); if (isNaN(h)) continue;
+    const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m || 0).getTime();
+    if (at <= now() && (!best || at > best.at)) best = { at, label: t };
+  }
+  return best;
+}
+/* Next check-in day after n (never a Sunday). */
+function nextCheckDay(n) {
+  const days = prefs.checkin.days.filter(d => d !== 0);
+  for (let k = 1; k <= 14; k++) if (!days.length ? !isSun(n + k) : days.includes(dow(n + k))) return n + k;
+  return nextWork(n);
+}
+const dueSteps = () => { const t = todayN(), out = []; for (const j of jobs) for (const b of j.bars) if (!b.done && !TYPES[b.type].wait && toN(b.end) <= t) out.push({ j, b }); return out; };
+const materialJobs = () => jobs.filter(j => !j.materialArrived && (j.stage === "measurements" || j.stage === "wait_material"));
+const ciCount = () => dueSteps().length + materialJobs().length;
+
+function markDone(j, b) {
+  b.done = true;
+  const s = toN(b.start);
+  j.bars.forEach(x => { if (TYPES[x.type].wait && toN(x.end) <= s) x.done = true; });
+  syncStage(j);
+}
+function pushToNextDay(j, b) {
+  shiftJob(j, b, nextCheckDay(todayN()) - toN(b.end));
+  const s = toN(b.start), e = toN(b.end);
+  return s === e ? `Moved to ${fmt(s)}` : `Moved to ${fmt(s)} – ${fmt(e)}`;
+}
+function markArrived(j) {
+  const w = ORDER.indexOf("wait_material");
+  j.materialArrived = true;
+  j.bars.forEach(x => { if (ORDER.indexOf(x.type) <= w) x.done = true; });
+  syncStage(j);
+  return "Material in";
+}
+function materialNotYet(j) {
+  const wm = j.bars.find(x => x.type === "wait_material" && !x.done);
+  if (wm && toN(wm.end) <= todayN()) { shiftJob(j, wm, nextCheckDay(todayN()) - toN(wm.end), true); return `Waiting until ${fmt(toN(wm.end))}`; }
+  return "Still waiting";
+}
+
+const banner = $("ciBanner");
+function checkPrompt() {
+  const c = prefs.checkin, slot = dueSlot();
+  if (ci || !slot || slot.at <= c.last || now() < c.snoozeUntil) { banner.hidden = true; return; }
+  const n = ciCount();
+  if (!n) { c.last = now(); savePrefs(); banner.hidden = true; return; }
+  $("ciText").textContent = `${fmtTime(slot.label)} check-in · ${n} to confirm`;
+  banner.dataset.slot = slot.label;
+  banner.hidden = false;
+}
+
+function openCheckin(label) {
+  exitEdit(); banner.hidden = true; $("menu").hidden = true;
+  const items = materialJobs().map(j => ({ key: "m:" + j.id, kind: "mat", j }))
+    .concat(dueSteps().map(({ j, b }) => ({ key: "s:" + b.id, kind: "step", j, bid: b.id, type: b.type })));
+  ci = { items, res: {}, seq: 0, skipRecord: false };
+  openSheet("checkin", label ? `${fmtTime(label)} check-in` : "Check-in");
+  renderCheckin();
+}
+function ciRow(it) {
+  const r = ci.res[it.key], j = it.j, t = todayN();
+  let chip = "", what;
+  if (it.kind === "mat") { chip = `<span class="chip wait"></span>`; what = `Material${j.material ? " · " + esc(j.material) : ""}`; }
+  else {
+    const b = j.bars.find(x => x.id === it.bid) || {}; const ty = TYPES[it.type];
+    chip = `<span class="chip" style="--bc:var(${ty.color})"></span>`;
+    what = `${esc(ty.label)} · ${b.start ? esc(b.start === b.end ? fmt(toN(b.start)) : fmt(toN(b.start)) + " – " + fmt(toN(b.end))) : ""}`;
+    if (!r && b.end && toN(b.end) < t) what += ` <em class="od">overdue</em>`;
+  }
+  const yes = it.kind === "mat" ? "✓ Arrived" : "✓ Done";
+  const btns = r
+    ? `<span class="ci-res${r.ok ? " ok" : ""}">${esc(r.text)}</span><button type="button" class="mini" data-ans="undo">Undo</button>`
+    : `<button type="button" class="mini ci-yes" data-ans="yes">${yes}</button><button type="button" class="mini" data-ans="no">Not yet</button>`;
+  return `<div class="ci-row${r ? " answered" : ""}" data-key="${it.key}">${chip}
+    <div class="ci-txt"><button type="button" class="ci-job" data-open>${esc(jobTitle(j))}</button><span class="ci-sub">${what}</span></div>
+    <div class="ci-btns">${btns}</div></div>`;
+}
+function renderCheckin() {
+  const st = body.scrollTop;
+  const mats = ci.items.filter(i => i.kind === "mat");
+  let html = "";
+  if (mats.length) html += `<div class="ci-sec"><span class="sec-title">Has the material arrived?</span>${mats.map(ciRow).join("")}</div>`;
+  for (const [title, types] of CI_GROUPS) {
+    const rows = ci.items.filter(i => i.kind === "step" && types.includes(i.type));
+    if (rows.length) html += `<div class="ci-sec"><span class="sec-title">${esc(title)} · finished?</span>${rows.map(ciRow).join("")}</div>`;
+  }
+  if (!ci.items.length) html = `<p class="sqft">Nothing to confirm right now.</p>`;
+  body.innerHTML = html + `<div class="sheet-foot"><span></span><button type="button" class="btn primary" id="ciFinish">Finish check-in</button></div>`;
+  body.scrollTop = st;
+}
+const snapJob = j => JSON.stringify({ bars: j.bars, stage: j.stage, materialArrived: j.materialArrived });
+function restoreJob(j, s) { const o = JSON.parse(s); j.bars = o.bars; j.stage = o.stage; j.materialArrived = o.materialArrived; }
+
+body.addEventListener("click", e => {
+  if (sheetMode !== "checkin" || !ci) return;
+  if (e.target.id === "ciFinish") { closeSheet(); return; }
+  const row = e.target.closest(".ci-row"); if (!row) return;
+  const it = ci.items.find(x => x.key === row.dataset.key); if (!it) return;
+  const btn = e.target.closest("button"); if (!btn) return;
+  if (btn.hasAttribute("data-open")) { ci.skipRecord = true; const bid = it.bid; closeSheet(); openJob(it.j.id, bid); return; }
+  const a = btn.dataset.ans, j = it.j;
+  if (a === "undo") {
+    const r = ci.res[it.key]; if (!r) return;
+    restoreJob(j, r.snap);
+    for (const k of Object.keys(ci.res)) { const o = ci.res[k]; if (o.job === j.id && o.seq >= r.seq) delete ci.res[k]; }
+  } else {
+    const snap = snapJob(j);
+    let text;
+    if (it.kind === "mat") text = a === "yes" ? markArrived(j) : materialNotYet(j);
+    else { const b = j.bars.find(x => x.id === it.bid); if (!b) return; text = a === "yes" ? (markDone(j, b), "Done") : pushToNextDay(j, b); }
+    ci.res[it.key] = { snap, text, ok: a === "yes", job: j.id, seq: ++ci.seq };
+  }
+  save(); render(true); renderCheckin();
+  if (a !== "undo") recordCheckin();
+});
+
+/* ---------- check-in settings ---------- */
+function openSettings() { $("menu").hidden = true; openSheet("settings", "Check-in settings"); renderSettings(); }
+function renderSettings() {
+  const c = prefs.checkin;
+  body.innerHTML = `
+    <div class="toggles"><label class="tog"><input type="checkbox" id="ci-on"${c.on ? " checked" : ""}> Check-in reminders</label></div>
+    <div class="ci-sec"><span class="sec-title">Times</span>
+      ${c.times.map((t, i) => `<div class="ci-time"><input type="time" data-ti="${i}" value="${t}" aria-label="Check-in time ${i + 1}"><button type="button" class="mini" data-rm="${i}" aria-label="Remove ${fmtTime(t)}">✕</button></div>`).join("")}
+      ${c.times.length < 6 ? `<button type="button" class="btn" id="ciAddTime" style="align-self:flex-start">Add a time</button>` : ""}
+    </div>
+    <div class="ci-sec"><span class="sec-title">Days</span>
+      <div class="ci-days">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button type="button" class="pill-btn" data-day="${d}" aria-pressed="${c.days.includes(d)}">${WD[d]}</button>`).join("")}</div>
+    </div>
+    <div class="sheet-foot"><button type="button" class="btn" id="ciNow">Check in now</button><button type="button" class="btn primary" id="doneBtn">Done</button></div>`;
+}
+function settingsChanged() { prefs.checkin.times.sort(); prefs.checkin.snoozeUntil = 0; savePrefs(); renderSettings(); checkPrompt(); }
+body.addEventListener("click", e => {
+  if (sheetMode !== "settings") return;
+  const c = prefs.checkin, t = e.target.closest("button"); if (!t) return;
+  if (t.id === "ciNow") { closeSheet(); openCheckin(null); return; }
+  if (t.id === "ciAddTime") {
+    const last = c.times[c.times.length - 1] || "11:00"; const h = Math.min(23, +last.slice(0, 2) + 1);
+    c.times.push(String(h).padStart(2, "0") + last.slice(2)); settingsChanged(); return;
+  }
+  if (t.dataset.rm !== undefined) { c.times.splice(+t.dataset.rm, 1); settingsChanged(); return; }
+  if (t.dataset.day !== undefined) { const d = +t.dataset.day; c.days = c.days.includes(d) ? c.days.filter(x => x !== d) : c.days.concat(d); settingsChanged(); }
+});
+body.addEventListener("change", e => {
+  if (sheetMode !== "settings") return;
+  const c = prefs.checkin, t = e.target;
+  if (t.id === "ci-on") { c.on = t.checked; settingsChanged(); }
+  else if (t.dataset.ti !== undefined && /^\d\d:\d\d$/.test(t.value)) { c.times[+t.dataset.ti] = t.value; settingsChanged(); }
+});
+$("ciStart").addEventListener("click", () => openCheckin(banner.dataset.slot));
+$("ciLater").addEventListener("click", () => { prefs.checkin.snoozeUntil = now() + 30 * 60e3; savePrefs(); banner.hidden = true; });
+$("ciNowBtn").addEventListener("click", () => openCheckin(null));
+$("ciSetBtn").addEventListener("click", openSettings);
+setInterval(checkPrompt, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkPrompt(); });
+
+/* ---------- swipe a job name: left = next step done, right = push it one day ---------- */
+const SW_MIN = 80;
+let sw = null;
+const nextStep = j => sortedBars(j).find(b => !b.done && !TYPES[b.type].wait);
+function resetSwipe(el) { el.style.removeProperty("--sx"); delete el.dataset.sw; el.classList.remove("sw-go"); }
+function swipeAction(id, kind) {
+  const j = jobs.find(x => x.id === id); if (!j) return;
+  const snap = snapJob(j);
+  let msg;
+  if (kind === "done") {
+    if (j.stage === "wait_material") msg = markArrived(j);
+    else { const b = nextStep(j); if (!b) { toast("Nothing left to mark done"); return; } markDone(j, b); msg = `${TYPES[b.type].label} done`; }
+  } else {
+    const b = nextStep(j); if (!b) { toast("Nothing left to move"); return; }
+    shiftFrom(j, b.id, 1); syncStage(j);
+    msg = `${TYPES[b.type].short} → ${fmt(toN(b.start))}`;
+  }
+  save(); render(true);
+  toast(`${jobTitle(j)} · ${msg}`, () => { const cur = jobs.find(x => x.id === id); if (!cur) return; restoreJob(cur, snap); save(); render(true); });
+}
+/* The finger's direction is decided once it has moved 14px: mostly sideways = swipe, otherwise the list scrolls as normal. */
+function swStart(el, x, y) { sw = { el, x0: x, y0: y, dx: 0, axis: "", go: false }; }
+function swMove(x, y) {
+  const dx = x - sw.x0, dy = y - sw.y0;
+  if (!sw.axis) {
+    if (Math.hypot(dx, dy) < 14) return false;
+    sw.axis = Math.abs(dx) > Math.abs(dy) * 1.6 ? "x" : "y";
+  }
+  if (sw.axis !== "x") { sw = null; return false; }
+  sw.dx = Math.max(-160, Math.min(160, dx));
+  sw.el.style.setProperty("--sx", sw.dx * 0.55 + "px");
+  sw.el.dataset.sw = sw.dx < 0 ? "done" : "push";
+  const go = Math.abs(sw.dx) >= SW_MIN;
+  if (go && !sw.go) { try { if (navigator.vibrate) navigator.vibrate(8); } catch (_) {} }
+  sw.go = go; sw.el.classList.toggle("sw-go", go);
+  return true;
+}
+function swEnd(cancel) {
+  const s = sw; sw = null; if (!s) return;
+  resetSwipe(s.el);
+  if (s.axis !== "x") return;
+  eatClick = Date.now();
+  if (!cancel && Math.abs(s.dx) >= SW_MIN) swipeAction(s.el.dataset.job, s.dx < 0 ? "done" : "push");
+}
+const swTarget = t => t && t.closest && t.closest(".row:not(.head) .left");
+// Touch: handled with touch events so a sideways swipe can stop the page from scrolling.
+gantt.addEventListener("touchstart", e => {
+  if (e.touches.length !== 1) { if (sw) { resetSwipe(sw.el); sw = null; } return; }
+  const el = swTarget(e.target); if (!el) return;
+  swStart(el, e.touches[0].clientX, e.touches[0].clientY);
+}, { passive: true });
+gantt.addEventListener("touchmove", e => {
+  if (!sw || e.touches.length !== 1) return;
+  if (swMove(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault();
+}, { passive: false });
+gantt.addEventListener("touchend", () => { if (sw) swEnd(false); });
+gantt.addEventListener("touchcancel", () => { if (sw) swEnd(true); });
+// Mouse: click and drag a job name sideways.
+let swMouse = false;
+gantt.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "mouse" || e.button !== 0) return;
+  const el = swTarget(e.target); if (!el) return;
+  swMouse = true; swStart(el, e.clientX, e.clientY);
+});
+window.addEventListener("pointermove", e => { if (swMouse && sw) swMove(e.clientX, e.clientY); });
+window.addEventListener("pointerup", () => { if (swMouse) { swMouse = false; swEnd(false); } });
+
+/* ---------- pinch to zoom: spread fingers for fewer days, pinch for more ---------- */
+const VIEWS = ["day", "week", "2week"];
+let pinch = null;
+function zoomView(step, clientX) {
+  const i = VIEWS.indexOf(prefs.view), ni = Math.max(0, Math.min(VIEWS.length - 1, i + step));
+  if (ni === i) return;
+  const leftW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--left-w")) || 108;
+  const off = Math.max(0, clientX - gantt.getBoundingClientRect().left - leftW);
+  const day = range.from + (gantt.scrollLeft + off) / dw;
+  prefs.view = VIEWS[ni]; savePrefs(); exitEdit(); render(true);
+  gantt.scrollLeft = Math.max(0, (day - range.from) * dw - off);
+  try { if (navigator.vibrate) navigator.vibrate(6); } catch (_) {}
+}
+const touchDist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+gantt.addEventListener("touchstart", e => {
+  if (e.touches.length !== 2) return;
+  dropPtr();
+  if (sw) { resetSwipe(sw.el); sw = null; }
+  pinch = { d0: touchDist(e.touches) };
+}, { passive: true });
+gantt.addEventListener("touchmove", e => {
+  if (!pinch || e.touches.length !== 2) return;
+  if (e.cancelable) e.preventDefault();
+  const d = touchDist(e.touches), r = d / pinch.d0, mid = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+  if (r > 1.3) { zoomView(-1, mid); pinch.d0 = d; }
+  else if (r < 0.77) { zoomView(1, mid); pinch.d0 = d; }
+}, { passive: false });
+gantt.addEventListener("touchend", e => { if (e.touches.length < 2) pinch = null; });
+let wheelAcc = 0, wheelT = 0;
+gantt.addEventListener("wheel", e => {
+  if (!e.ctrlKey) return;   // trackpad pinch on a computer
+  e.preventDefault();
+  wheelAcc += e.deltaY; clearTimeout(wheelT); wheelT = setTimeout(() => { wheelAcc = 0; }, 250);
+  if (wheelAcc < -40) { zoomView(-1, e.clientX); wheelAcc = 0; }
+  else if (wheelAcc > 40) { zoomView(1, e.clientX); wheelAcc = 0; }
+}, { passive: false });
+
+/* ---------- online sync: each job is one document in the "jobs" collection ----------
+   Only runs inside Claude, where the page has an online store. On the web app (GitHub Pages)
+   there is none, so jobs stay on this device and the status says so. */
+let sdb = null, syncReady = false, queuedSnap = null, flushing = false, flushT = 0;
+const known = new Map();  // job id -> JSON last seen in the online store
+const dirty = new Set();  // job ids changed here and not yet written online
+const SYNC_TXT = { off: "Saved on this device", connecting: "Connecting…", saving: "Saving…", synced: "Saved online", offline: "Offline · saved on this device", error: "Not saved online · retrying" };
+function setSync(state) { const el = $("sync"); el.textContent = SYNC_TXT[state] || ""; el.dataset.state = state; el.hidden = !SYNC_TXT[state]; }
+function markDirty() {
+  if (!sdb || !syncReady) return;
+  const ids = new Set();
+  for (const j of jobs) { ids.add(j.id); if (JSON.stringify(j) !== known.get(j.id)) dirty.add(j.id); }
+  for (const id of known.keys()) if (!ids.has(id)) dirty.add(id);
+  if (dirty.size) { setSync("saving"); clearTimeout(flushT); flushT = setTimeout(flush, 500); }
+}
+const pause = ms => new Promise(r => setTimeout(r, ms));
+async function writeOne(id) {
+  const ref = sdb.collection("jobs").doc(id);
+  const j = jobs.find(x => x.id === id);
+  if (!j) { if (known.has(id)) await ref.delete(); known.delete(id); dirty.delete(id); return; }
+  const s = JSON.stringify(j);
+  if (s === known.get(id)) { dirty.delete(id); return; }
+  await ref.set({ json: s, at: Date.now() });
+  known.set(id, s);
+  const cur = jobs.find(x => x.id === id);
+  if (!cur || JSON.stringify(cur) === s) dirty.delete(id);
+}
+async function flush() {
+  flushT = 0;
+  if (flushing || !sdb) return;
+  flushing = true;
+  try {
+    while (dirty.size && sdb) {
+      const id = dirty.values().next().value;
+      try { await writeOne(id); }
+      catch (e) {
+        let err = e;
+        if (err && err.code === "unavailable") { await pause(800 + Math.random() * 800); try { await writeOne(id); continue; } catch (e2) { err = e2; } }
+        if (err && err.code === "quota_exceeded") toast("Online storage is full. Delete old jobs to keep saving online.");
+        if (err && ["revoked", "not_granted", "capability_disabled", "capability_removed"].includes(err.code)) { sdb = null; setSync("off"); return; }
+        setSync("error"); flushT = setTimeout(flush, 15000); return;
+      }
+    }
+    if (sdb) setSync(dirty.size ? "saving" : "synced");
+  } finally { flushing = false; }
+}
+/* While a bar is being dragged or a non-job sheet is open, hold incoming changes until it ends. */
+const syncBusy = () => !!ptr || (!!sheetMode && sheetMode !== "job");
+function flushQueued() { if (queuedSnap && !syncBusy()) applyRemote(queuedSnap); }
+function applyRemote(snap) {
+  if (syncBusy()) { queuedSnap = snap; return; }
+  queuedSnap = null;
+  const next = [], seen = new Set();
+  for (const d of snap.docs) {
+    seen.add(d.id);
+    const local = jobs.find(x => x.id === d.id);
+    if (dirty.has(d.id)) { if (local) next.push(local); continue; }
+    const raw = d.data();
+    if (!raw || typeof raw.json !== "string") continue;
+    known.set(d.id, raw.json);
+    if (local && JSON.stringify(local) === raw.json) { next.push(local); continue; }
+    let j = null; try { j = normalize(JSON.parse(raw.json)); } catch (e) {}
+    if (!j) continue;
+    j.id = d.id;
+    next.push(j);
+  }
+  for (const id of [...known.keys()]) if (!seen.has(id) && !dirty.has(id)) known.delete(id);
+  for (const j of jobs) if (!seen.has(j.id) && dirty.has(j.id)) next.push(j);
+  jobs = next;
+  saveLocal();
+  render(true);
+  if (sheetMode === "job" && openJobId) {
+    const j = currentJob();
+    if (!j) closeSheet();
+    else if (!body.contains(document.activeElement)) { const st = body.scrollTop; renderJobSheet(j); body.scrollTop = st; $("sheetTitle").textContent = jobTitle(j); }
+  }
+}
+function subscribe() {
+  const timer = setTimeout(() => { if (!syncReady) setSync("offline"); }, 10000);
+  sdb.collection("jobs").onSnapshot(snap => {
+    if (!syncReady) {
+      if (snap.metadata.fromCache) { if (!snap.empty) applyRemote(snap); return; }
+      clearTimeout(timer);
+      syncReady = true;
+      if (snap.empty) known.clear();   // first time online: upload this device's jobs
+      else applyRemote(snap);
+      markDirty();
+      if (!dirty.size) setSync("synced");
+      return;
+    }
+    applyRemote(snap);
+  }, err => {
+    clearTimeout(timer);
+    if (err && err.code === "unavailable") { setSync("offline"); setTimeout(() => { if (sdb) subscribe(); }, 5000); return; }
+    sdb = null; setSync("off");
+  });
+}
+async function startSync() {
+  let d = null;
+  if (window.claude && window.claude.use) {
+    setSync("connecting");
+    try { d = await window.claude.use("db"); } catch (e) { d = null; }
+  }
+  if (!d) { setSync("off"); return; }
+  sdb = d;
+  subscribe();
+  subscribeCheckin();
+}
+/* The last check-in time is shared online too, so checking in on one device counts on all of them. */
+let ciChain = Promise.resolve();
+function recordCheckin() {
+  prefs.checkin.last = now(); prefs.checkin.snoozeUntil = 0; savePrefs();
+  banner.hidden = true;
+  pushCheckin();
+}
+function pushCheckin() {
+  if (!sdb) return;
+  const last = prefs.checkin.last;
+  ciChain = ciChain.then(() => sdb ? sdb.doc("meta/checkin").set({ last }) : null).catch(() => {});
+}
+function subscribeCheckin() {
+  sdb.doc("meta/checkin").onSnapshot(s => {
+    const remote = s.exists ? +(s.data().last) || 0 : 0;
+    if (remote > prefs.checkin.last) { prefs.checkin.last = remote; savePrefs(); checkPrompt(); }
+    else if (!s.metadata.fromCache && remote < prefs.checkin.last) pushCheckin();
+  }, () => {});
+}
+
+/* ---------- start ---------- */
+let rt;
+window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => render(true), 120); });
+load();
+render();
+checkPrompt();
+startSync();
+if (!storageOk) toast("Changes can't be saved in this browser. Use Export to keep a copy.");
+
+/* Exposed for checks. */
+window.__fabGantt = { generateBars, riskOf, checkPrompt, get jobs() { return jobs; }, get prefs() { return prefs; }, setClock(ms) { clockShift = ms - Date.now(); } };
+})();
+</script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+</body>
+</html>
